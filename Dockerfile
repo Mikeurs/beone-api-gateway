@@ -9,7 +9,7 @@ WORKDIR /build/
 RUN mvn clean package -Dmaven.test.skip=true
 FROM amazoncorretto:17.0.12-alpine
 WORKDIR /app
-COPY MAVEN_BUILD/build/target/*.jar /app/app.jar
+COPY --from=0 /build/target/*.jar /app/app.jar
 ENV SPRING_ACTIVE_PROFILE=$SPRING_ACTIVE_PROFILE
 EXPOSE 80
 ENTRYPOINT ["java", "-jar", "-server", "-Dspring.active.profile=${SPRING_ACTIVE_PROFILE}" "app.jar"]
