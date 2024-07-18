@@ -1,0 +1,43 @@
+server:
+  port: 9010
+beone:
+  gateway:
+    authorization:
+      ignoreUrls:
+        - /beone-management/login/**
+      tenantId: 7dbc552d-50d7-4396-aeb9-04d0d393261b
+      clientId: 244a9262-04ff-4f5b-8958-2eeb0cedb928
+      objectId: bec01019-8b03-4fbf-b2f3-5d3902690407
+      secretId: b5701c00-5a71-4cd4-885a-680f2d88dc2a
+      clientSecret: QCh8Q~3_DkWpURzVBz_RGHLYHA5-Uh9QsCr.Ncju
+spring:
+  application:
+    name: beone-api-gateway
+  main:
+    web-application-type: reactive
+  cloud:
+    nacos:
+      config:
+        import-check:
+          enabled: false
+      discovery:
+        server-addr: localhost:8848
+        namespace: ff3f05a1-7497-435e-85a5-e893c34fd5fe
+        group: DEFAULT_GROUP
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+      default-filters:
+        - name: TokenValidator
+#          routes:
+#            - id: beone-management
+#              uri: lb://beone-management
+#              predicates:
+#                - Path=/beone-management/**
+gateway:
+  routes:
+    config:
+      data-id: gateway-routes  #动态路由
+      group: DEFAULT_GROUP
+      namespace: ff3f05a1-7497-435e-85a5-e893c34fd5fe
