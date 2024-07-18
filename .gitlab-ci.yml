@@ -22,7 +22,7 @@ docker-build:
     DOCKER_BUILDKIT: 0
     SPRING_ACTIVE_PROFILE: dev
   before_script:
-    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" gitlab-ea.beigenecorp.net:5050/dsoe_si/
+    - docker login -u "$DOCKER_USER" -p "$DOCKER_PASS" gitlab-ea.beigenecorp.net:5050/dsoe_si/
   # All branches are tagged with $DOCKER_IMAGE_NAME (defaults to commit ref slug)
   # Default branch is also tagged with `latest`
   script:
