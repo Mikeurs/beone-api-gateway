@@ -17,6 +17,7 @@ docker-build:
   services:
     - docker:dind
   variables:
+    CI_REGISTRY: gitlab-ea.beigenecorp.net:5050/dsoe_si/packages_repository/
     CI_REGISTRY_IMAGE: beone-api-gateway
     DOCKER_IMAGE_NAME: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
     DOCKER_BUILDKIT: 0
@@ -27,11 +28,11 @@ docker-build:
   # Default branch is also tagged with `latest`
   script:
     - docker build --pull -t "$DOCKER_IMAGE_NAME" .
-    - docker push "$DOCKER_IMAGE_NAME"
+    - docker push "$CI_REGISTRY$DOCKER_IMAGE_NAME"
     - |
       if [[ "$CI_COMMIT_BRANCH" == "$CI_DEFAULT_BRANCH" ]]; then
         docker tag "$DOCKER_IMAGE_NAME" "$CI_REGISTRY_IMAGE:latest"
-        docker push "$CI_REGISTRY_IMAGE:latest"
+        docker push "$CI_REGISTRY$CI_REGISTRY_IMAGE:latest"
       fi
   # Run this job in a branch where a Dockerfile exists
   rules:
