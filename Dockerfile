@@ -1,5 +1,4 @@
 FROM gitlab-ea.beigenecorp.net:5050/dsoe_si/packages_repository/beone-maven-17 AS MAVEN_BUILD
-ARG SPRING_ACTIVE_PROFILE
 MAINTAINER lin1.ma@beigene.com
 COPY pom.xml /build/
 COPY src /build/src/
@@ -10,6 +9,6 @@ RUN mvn clean package -Dmaven.test.skip=true
 FROM amazoncorretto:17.0.12-alpine
 WORKDIR /app
 COPY --from=0 /build/target/*.jar /app/app.jar
-ENV SPRING_ACTIVE_PROFILE=$SPRING_ACTIVE_PROFILE
+ENV SPRING_ACTIVE_PROFILE=dev
 EXPOSE 80
 ENTRYPOINT ["java", "-jar", "-server", "-Dspring.active.profile=${SPRING_ACTIVE_PROFILE}", "app.jar"]
