@@ -18,6 +18,7 @@ spring:
   cloud:
     nacos:
       config:
+        server-addr: service-beone-nacos:8848
         import-check:
           enabled: false
       discovery:
