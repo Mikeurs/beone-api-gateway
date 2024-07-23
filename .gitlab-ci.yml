@@ -17,13 +17,13 @@ docker-build:
   services:
     - docker:dind
   variables:
-    CI_REGISTRY: gitlab-ea.beigenecorp.net:5050/dsoe_si/packages_repository
-    CI_REGISTRY_IMAGE: $CI_REGISTRY/beone-api-gateway
+    #CI_REGISTRY: gitlab-ea.beigenecorp.net:5050/dsoe_si/packages_repository
+    #CI_REGISTRY_IMAGE: $CI_REGISTRY/beone-api-gateway
     DOCKER_IMAGE_NAME: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
     DOCKER_BUILDKIT: 0
     SPRING_ACTIVE_PROFILE: dev
   before_script:
-    - docker login -u "$DOCKER_USER" -p "$DOCKER_PASS" gitlab-ea.beigenecorp.net:5050/dsoe_si/
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" $CI_REGISTRY
   # All branches are tagged with $DOCKER_IMAGE_NAME (defaults to commit ref slug)
   # Default branch is also tagged with `latest`
   script:

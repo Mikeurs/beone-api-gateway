@@ -21,9 +21,9 @@ spring:
         import-check:
           enabled: false
       discovery:
-        server-addr: nacos:8848
-        namespace: ff3f05a1-7497-435e-85a5-e893c34fd5fe
-        group: DEFAULT_GROUP
+        server-addr: service-beone-nacos:8848
+        namespace: beone
+        group: DEV_GROUP
     gateway:
       discovery:
         locator:
@@ -39,5 +39,5 @@ gateway:
   routes:
     config:
       data-id: gateway-routes  #动态路由
-      group: DEFAULT_GROUP
-      namespace: ff3f05a1-7497-435e-85a5-e893c34fd5fe
+      group: DEV_GROUP
+      namespace: beone

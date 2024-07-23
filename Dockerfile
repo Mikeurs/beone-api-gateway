@@ -12,4 +12,4 @@ WORKDIR /app
 COPY --from=0 /build/target/*.jar /app/app.jar
 ENV SPRING_ACTIVE_PROFILE=$SPRING_ACTIVE_PROFILE
 EXPOSE 80
-ENTRYPOINT ["java", "-jar", "-server", "-Dspring.active.profile=${SPRING_ACTIVE_PROFILE}" "app.jar"]
+ENTRYPOINT ["java", "-jar", "-server", "-Dspring.active.profile=${SPRING_ACTIVE_PROFILE}", "app.jar"]
