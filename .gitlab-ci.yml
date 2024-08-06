@@ -24,7 +24,7 @@ docker-build:
     DOCKER_BUILDKIT: 0
     SPRING_ACTIVE_PROFILE: dev
   before_script:
-    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" $CI_REGISTRY
+    - docker login -u "$REPOSITORY_USER" -p "$REPOSITORY_TOKEN" $CI_REGISTRY
   # All branches are tagged with $DOCKER_IMAGE_NAME (defaults to commit ref slug)
   # Default branch is also tagged with `latest`
   script:
