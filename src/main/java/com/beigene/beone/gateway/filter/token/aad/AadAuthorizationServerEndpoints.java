@@ -1,4 +1,4 @@
-package com.beigene.beone.gateway.aad;
+package com.beigene.beone.gateway.filter.token.aad;
 
 import com.nimbusds.oauth2.sdk.util.StringUtils;
 
