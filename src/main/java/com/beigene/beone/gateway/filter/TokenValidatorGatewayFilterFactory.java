@@ -10,6 +10,7 @@ import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.proc.BadJOSEException;
 import com.nimbusds.jwt.proc.BadJWTException;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.logging.log4j.util.Base64Util;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cloud.gateway.filter.GatewayFilter;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
@@ -22,6 +23,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.text.ParseException;
 import java.util.Optional;
 import java.util.Set;
@@ -70,7 +73,7 @@ public class TokenValidatorGatewayFilterFactory extends AbstractGatewayFilterFac
 
                 log.info("## userPrincipal = {}", JsonUtil.serialize(userPrincipal));
                 User user = User.builder()
-                        .displayName(userPrincipal.getName())
+                        .displayName(URLEncoder.encode(userPrincipal.getName(), StandardCharsets.UTF_8).replace("+", " "))
                         .mail(userPrincipal.getUserPrincipalName())
                         .userId(userPrincipal.getClaim("oid"))
                         .build();
