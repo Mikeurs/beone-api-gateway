@@ -14,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.gateway.filter.GatewayFilter;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.http.server.PathContainer;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.pattern.PathPattern;
@@ -28,7 +29,6 @@ public class PermissionValidatorGatewayFilterFactory extends AbstractValidatorGa
     @Autowired
     private NamingService namingService;
 
-    @Resource
     private BeOneManagementFacade beOneManagementFacade;
 
     @Value("${beone.management.service.name:beone-management}")
@@ -37,8 +37,9 @@ public class PermissionValidatorGatewayFilterFactory extends AbstractValidatorGa
     @Value("${beone.management.service.group:BEONE_GROUP}")
     private String beoneManagementServiceGroup;
 
-    public PermissionValidatorGatewayFilterFactory(PermissionValidatorProperties config) {
+    public PermissionValidatorGatewayFilterFactory(PermissionValidatorProperties config, @Lazy BeOneManagementFacade beOneManagementFacade) {
         super(PermissionValidatorProperties.class, config);
+        this.beOneManagementFacade = beOneManagementFacade;
     }
 
     @Override

@@ -30,7 +30,10 @@ spring:
         locator:
           enabled: true
       default-filters:
-        - name: TokenValidator
+        ignoreUrls:
+          - /beone-management/login/**
+        application-id:
+          123
 #          routes:
 #            - id: beone-management
 #              uri: lb://beone-management
