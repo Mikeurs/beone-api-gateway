@@ -26,9 +26,6 @@ import java.util.List;
 @Component
 public class PermissionValidatorGatewayFilterFactory extends AbstractValidatorGatewayFilterFactory<PermissionValidatorProperties> {
 
-    @Autowired
-    private NamingService namingService;
-
     private BeOneManagementFacade beOneManagementFacade;
 
     @Value("${beone.management.service.name:beone-management}")
