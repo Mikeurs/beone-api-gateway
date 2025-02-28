@@ -17,6 +17,7 @@ import com.nimbusds.jwt.proc.BadJWTException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cloud.gateway.filter.GatewayFilter;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.stereotype.Component;
@@ -31,12 +32,12 @@ public class TokenValidatorGatewayFilterFactory extends AbstractValidatorGateway
     @Autowired
     private UserPrincipalManager principalManager;
 
-    @Autowired
     private BeOneManagementFacade beOneManagementFacade;
 
 
-    public TokenValidatorGatewayFilterFactory(AadAuthenticationProperties config) {
+    public TokenValidatorGatewayFilterFactory(AadAuthenticationProperties config, @Lazy BeOneManagementFacade beOneManagementFacade) {
         super(AadAuthenticationProperties.class, config);
+        this.beOneManagementFacade = beOneManagementFacade;
     }
 
     @Override
