@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Configuration;
 import java.util.Set;
 
 @Configuration
-@ConfigurationProperties(prefix = "beone.gateway.authorization")
+@ConfigurationProperties(prefix = "spring.cloud.gateway.default-filters.args")
 @Data
 public class AadAuthenticationProperties implements AbstractValidatorProperties {
     private Set<String> ignoreUrls;

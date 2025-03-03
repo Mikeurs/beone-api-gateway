@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 import java.util.Set;
 
 @Configuration
-@ConfigurationProperties(prefix = "spring.cloud.gateway.default-filters")
+@ConfigurationProperties(prefix = "spring.cloud.gateway.permission-validator")
 @Data
 public class PermissionValidatorProperties implements AbstractValidatorProperties {
     private Set<String> ignoreUrls;
