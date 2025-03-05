@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Configuration;
 import java.util.Set;
 
 @Configuration
-@ConfigurationProperties(prefix = "spring.cloud.gateway.default-filters.args")
+@ConfigurationProperties(prefix = "aad-authentication-properties")
 @Data
 public class AadAuthenticationProperties implements AbstractValidatorProperties {
     private Set<String> ignoreUrls;
