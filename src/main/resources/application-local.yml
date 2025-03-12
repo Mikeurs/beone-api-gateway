@@ -24,22 +24,23 @@ spring:
       discovery:
         server-addr: 10.8.35.161:10081
         namespace: beone
-        group: DEV_GROUP
+        group: BEONE_GROUP
     gateway:
       discovery:
         locator:
           enabled: true
       permission-validator:
         ignoreUrls:
-          - test
+          - /test
         applicationId:
           123
       default-filters:
         - name: TokenValidator
+        - name: PermissionValidator
 aad-authentication-properties:
   ignoreUrls:
     - /beone-management/login/**
-    - /api1/bionexus/transaction/**
+    - /beone-api-gateway-1/api1/bionexus/transaction/**
   tenantId: 7dbc552d-50d7-4396-aeb9-04d0d393261b
   clientId: 244a9262-04ff-4f5b-8958-2eeb0cedb928
   objectId: bec01019-8b03-4fbf-b2f3-5d3902690407
@@ -54,5 +55,5 @@ gateway:
   routes:
     config:
       data-id: gateway-routes-1  #动态路由
-      group: DEV_GROUP
+      group: BEONE_GROUP
       namespace: beone

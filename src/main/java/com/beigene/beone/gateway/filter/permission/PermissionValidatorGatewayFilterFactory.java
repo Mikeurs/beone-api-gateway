@@ -8,6 +8,7 @@ import com.beigene.beone.gateway.constant.ResultCodeEnum;
 import com.beigene.beone.gateway.facade.BeOneManagementFacade;
 import com.beigene.beone.gateway.facade.ResourceResponse;
 import com.beigene.beone.gateway.filter.AbstractValidatorGatewayFilterFactory;
+import com.beigene.beone.gateway.service.impl.PermissionService;
 import com.beigene.beone.gateway.util.JsonUtil;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -17,26 +18,21 @@ import org.springframework.cloud.gateway.filter.GatewayFilter;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.http.server.PathContainer;
 import org.springframework.stereotype.Component;
+import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.util.pattern.PathPattern;
 import org.springframework.web.util.pattern.PathPatternParser;
+import reactor.core.publisher.Mono;
 
 import java.util.List;
 
 @Slf4j
 @Component
 public class PermissionValidatorGatewayFilterFactory extends AbstractValidatorGatewayFilterFactory<PermissionValidatorProperties> {
+    private final PermissionService permissionService;
 
-    private BeOneManagementFacade beOneManagementFacade;
-
-    @Value("${beone.management.service.name:beone-management}")
-    private String beoneManagementServiceName;
-
-    @Value("${beone.management.service.group:BEONE_GROUP}")
-    private String beoneManagementServiceGroup;
-
-    public PermissionValidatorGatewayFilterFactory(PermissionValidatorProperties config, @Lazy BeOneManagementFacade beOneManagementFacade) {
+    public PermissionValidatorGatewayFilterFactory(PermissionValidatorProperties config, PermissionService permissionService) {
         super(PermissionValidatorProperties.class, config);
-        this.beOneManagementFacade = beOneManagementFacade;
+        this.permissionService = permissionService;
     }
 
     @Override
@@ -52,17 +48,25 @@ public class PermissionValidatorGatewayFilterFactory extends AbstractValidatorGa
             String requestURI = pathContainer.subPath(2).value();
             String applicationId = config.getApplicationId();
             User user = (User) getBeOneVariable(exchange, Constants.HEADER_USER);
-            ApiResult<List<ResourceResponse>> permissionResult = beOneManagementFacade.PermissionAsync(applicationId, JsonUtil.serialize(user));
-            if (permissionResult.getCode() .equalsIgnoreCase(ApiResult.OK)) {
-                PathPatternParser parser = PathPatternParser.defaultInstance;
-                PathPattern parse = parser.parse(requestURI);
-                if (checkPermission(parse, permissionResult.getData())) {
-                    log.info("##PermissionValidatorGatewayFilterFactory## permission check pass, uri = {}", targetUriPath);
-                    return goNext(exchange, chain);
-                }
-            }
-            log.info("##PermissionValidatorGatewayFilterFactory## permission check failed, uri = {}", targetUriPath);
-            return responseInvalidRequest(exchange, ResultCodeEnum.FORBIDDEN);
+
+            return permissionService.getPermissions3(applicationId, JsonUtil.serialize(user))
+                    .flatMap(permissionResult -> {
+                        /*if ("OK".equalsIgnoreCase(permissionResult.getCode())) {
+                            PathPatternParser parser = PathPatternParser.defaultInstance;
+                            PathPattern parse = parser.parse(requestURI);
+                            if (checkPermission(parse, permissionResult.getData())) {
+                                log.info("##PermissionValidatorGatewayFilterFactory## permission check pass, uri = {}", targetUriPath);
+                                return chain.filter(exchange);
+                            }
+                        }*/
+                        String re = permissionResult;
+                        log.info("##PermissionValidatorGatewayFilterFactory## permission check failed, uri = {}", targetUriPath);
+                        return responseInvalidRequest(exchange, ResultCodeEnum.FORBIDDEN);
+                    })
+                    .onErrorResume(error -> {
+                        log.error("#PermissionValidatorGatewayFilterFactory## Error occurred while checking permissions: ", error);
+                        return responseInvalidRequest(exchange, ResultCodeEnum.INTERNAL_SERVER_ERROR);
+                    });
         };
     }
 

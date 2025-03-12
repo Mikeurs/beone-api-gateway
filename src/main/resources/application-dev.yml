@@ -53,6 +53,6 @@ aad-authentication-properties:
 gateway:
   routes:
     config:
-      data-id: gateway-routes-1  #动态路由
-      group: DEV_GROUP
+      data-id: gateway-routes-1  #动态路由, DEV环境下会被k8s配置文件覆盖
+      group: BEONE_GROUP
       namespace: beone

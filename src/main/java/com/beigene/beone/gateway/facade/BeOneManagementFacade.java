@@ -18,7 +18,7 @@ public interface BeOneManagementFacade {
     @Headers({
             Constants.HEADER_USER + ": {user}"
     })
-    ApiResult<List<ResourceResponse>> PermissionAsync(@PathVariable String applicationId, @Param String user);
+    ApiResult<List<ResourceResponse>> PermissionAsync(@PathVariable("applicationId") String applicationId, @Param String user);
 
     @PostMapping(value = "/me/groups")
     @Headers({
