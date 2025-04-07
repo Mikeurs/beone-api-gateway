@@ -3,15 +3,16 @@ package com.beigene.beone.gateway.filter.permission;
 import com.beigene.beone.framework.constant.model.Constants;
 import com.beigene.beone.framework.constant.model.User;
 import com.beigene.beone.gateway.constant.ResultCodeEnum;
-import com.beigene.beone.gateway.facade.ResourceResponse;
+import com.beigene.beone.gateway.webclient.ResourceResponse;
 import com.beigene.beone.gateway.filter.AbstractValidatorGatewayFilterFactory;
-import com.beigene.beone.gateway.service.impl.BeOneManagementWebClient;
+import com.beigene.beone.gateway.webclient.BeOneManagementWebClient;
 import com.beigene.beone.gateway.util.JsonUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cloud.gateway.filter.GatewayFilter;
 import org.springframework.http.server.PathContainer;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.pattern.PathPattern;
+import org.springframework.web.util.pattern.PathPatternParser;
 
 import java.util.List;
 
@@ -39,17 +40,17 @@ public class PermissionValidatorGatewayFilterFactory extends AbstractValidatorGa
             String applicationId = config.getApplicationId();
             User user = (User) getBeOneVariable(exchange, Constants.HEADER_USER);
 
-            return beOneManagementWebClient.getPermissions3(applicationId, JsonUtil.serialize(user))
+            return beOneManagementWebClient.getPermissions(applicationId, JsonUtil.serialize(user))
                     .flatMap(permissionResult -> {
-                        /*if ("OK".equalsIgnoreCase(permissionResult.getCode())) {
+                        if ("OK".equalsIgnoreCase(permissionResult.getMessage()) || "000000".equalsIgnoreCase(permissionResult.getCode())) {
                             PathPatternParser parser = PathPatternParser.defaultInstance;
                             PathPattern parse = parser.parse(requestURI);
                             if (checkPermission(parse, permissionResult.getData())) {
                                 log.info("##PermissionValidatorGatewayFilterFactory## permission check pass, uri = {}", targetUriPath);
                                 return chain.filter(exchange);
                             }
-                        }*/
-                        String re = permissionResult;
+                        }
+
                         log.info("##PermissionValidatorGatewayFilterFactory## permission check failed, uri = {}", targetUriPath);
                         return responseInvalidRequest(exchange, ResultCodeEnum.FORBIDDEN);
                     })

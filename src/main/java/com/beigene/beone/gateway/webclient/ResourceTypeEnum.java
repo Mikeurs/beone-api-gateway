@@ -1,4 +1,4 @@
-package com.beigene.beone.gateway.facade;
+package com.beigene.beone.gateway.webclient;
 
 import lombok.Getter;
 
