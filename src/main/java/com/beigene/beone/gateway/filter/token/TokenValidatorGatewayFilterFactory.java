@@ -43,6 +43,7 @@ public class TokenValidatorGatewayFilterFactory extends AbstractValidatorGateway
     @Override
     public GatewayFilter apply(AadAuthenticationProperties config) {
         return (exchange, chain) -> {
+            var id = exchange.getRequest().getId();
             String targetUriPath = exchange.getRequest().getURI().getPath();
             log.info("##TokenValidatorGatewayFilterFactory## receive request, uri = {}", targetUriPath);
             if (isIgnoreURI(targetUriPath)) {

@@ -32,10 +32,7 @@ spring:
       permission-validator:
         ignoreUrls:
           - test
-        applicationId:
-          123
-      default-filters:
-        - name: TokenValidator
+        applicationId: APP-BEONE-BIO-NEXUS
 aad-authentication-properties:
   ignoreUrls:
     - /beone-management/login/**
