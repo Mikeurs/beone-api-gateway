@@ -10,6 +10,7 @@ import com.beigene.beone.gateway.filter.token.aad.AadAuthenticationProperties;
 import com.beigene.beone.gateway.filter.token.aad.UserPrincipal;
 import com.beigene.beone.gateway.filter.token.aad.UserPrincipalManager;
 import com.beigene.beone.gateway.constant.Constants;
+import com.beigene.beone.gateway.service.impl.BeOneManagementWebClient;
 import com.beigene.beone.gateway.util.JsonUtil;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.proc.BadJOSEException;
@@ -32,18 +33,17 @@ public class TokenValidatorGatewayFilterFactory extends AbstractValidatorGateway
     @Autowired
     private UserPrincipalManager principalManager;
 
-    private BeOneManagementFacade beOneManagementFacade;
+    private BeOneManagementWebClient beOneManagementWebClient;
 
 
-    public TokenValidatorGatewayFilterFactory(AadAuthenticationProperties config, @Lazy BeOneManagementFacade beOneManagementFacade) {
+    public TokenValidatorGatewayFilterFactory(AadAuthenticationProperties config, BeOneManagementWebClient beOneManagementWebClient) {
         super(AadAuthenticationProperties.class, config);
-        this.beOneManagementFacade = beOneManagementFacade;
+        this.beOneManagementWebClient = beOneManagementWebClient;
     }
 
     @Override
     public GatewayFilter apply(AadAuthenticationProperties config) {
         return (exchange, chain) -> {
-            var id = exchange.getRequest().getId();
             String targetUriPath = exchange.getRequest().getURI().getPath();
             log.info("##TokenValidatorGatewayFilterFactory## receive request, uri = {}", targetUriPath);
             if (isIgnoreURI(targetUriPath)) {
@@ -76,25 +76,27 @@ public class TokenValidatorGatewayFilterFactory extends AbstractValidatorGateway
                         .mail(userPrincipal.getUserPrincipalName())
                         .userId(userPrincipal.getClaim("oid"))
                         .build();
-                ApiResult<List<GroupResponse>> groupsAsync = beOneManagementFacade.GroupsAsync(JsonUtil.serialize(user));
-                if (groupsAsync.getCode().equalsIgnoreCase(ApiResult.OK)) {
-                    List<GroupResponse> groupResponses = groupsAsync.getData();
-                    if (groupResponses != null && !groupResponses.isEmpty()) {
-                        Set<Object> groupIds = new HashSet<>();
-                        for (GroupResponse groupResponse : groupResponses) {
-                            groupIds.add(groupResponse.getGroupId());
-                        }
-                        user.setGroupIds(groupIds);
-                    }
-                }
-                ServerHttpRequest request = exchange.getRequest().mutate()
-                        .headers(httpHeaders -> httpHeaders.add(com.beigene.beone.framework.constant.model.Constants.HEADER_USER, JsonUtil.serialize(user))).build();
-                Map<String, Object> attributes = userPrincipal.getClaims();
-                attributes.put(com.beigene.beone.framework.constant.model.Constants.HEADER_USER, user);
-                putBeOneVariables(exchange, attributes);
-                log.info("##TokenValidatorGatewayFilterFactory## token is valid, go next.");
-                return chain.filter(exchange.mutate().request(request).build());
+                return beOneManagementWebClient.groupsAsync(JsonUtil.serialize(user))
+                        .flatMap(apiResult -> {
+                            if (apiResult.getCode().equalsIgnoreCase(ApiResult.OK)) {
+                                List<GroupResponse> groupResponses = apiResult.getData();
+                                if (groupResponses != null && !groupResponses.isEmpty()) {
+                                    Set<Object> groupIds = new HashSet<>();
+                                    for (GroupResponse groupResponse : groupResponses) {
+                                        groupIds.add(groupResponse.getGroupId());
+                                    }
+                                    user.setGroupIds(groupIds);
+                                }
+                            }
 
+                            ServerHttpRequest request = exchange.getRequest().mutate()
+                                    .headers(httpHeaders -> httpHeaders.add(com.beigene.beone.framework.constant.model.Constants.HEADER_USER, JsonUtil.serialize(user))).build();
+                            Map<String, Object> attributes = new HashMap<>(userPrincipal.getClaims());
+                            attributes.put(com.beigene.beone.framework.constant.model.Constants.HEADER_USER, user);
+                            putBeOneVariables(exchange, attributes);
+                            log.info("##TokenValidatorGatewayFilterFactory## token is valid, go next.");
+                            return chain.filter(exchange.mutate().request(request).build());
+                        });
             } catch (BadJWTException ex) {
                 log.error("##TokenValidatorGatewayFilterFactory## token BadJWTException, token={}, targetUriPath= {}", aadIssuedBearerToken, targetUriPath, ex);
                 // Invalid JWT. Either expired or not yet valid.

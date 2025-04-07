@@ -1,38 +1,28 @@
 package com.beigene.beone.gateway.filter.permission;
 
-import com.alibaba.nacos.api.naming.NamingService;
-import com.beigene.beone.framework.constant.model.ApiResult;
 import com.beigene.beone.framework.constant.model.Constants;
 import com.beigene.beone.framework.constant.model.User;
 import com.beigene.beone.gateway.constant.ResultCodeEnum;
-import com.beigene.beone.gateway.facade.BeOneManagementFacade;
 import com.beigene.beone.gateway.facade.ResourceResponse;
 import com.beigene.beone.gateway.filter.AbstractValidatorGatewayFilterFactory;
-import com.beigene.beone.gateway.service.impl.PermissionService;
+import com.beigene.beone.gateway.service.impl.BeOneManagementWebClient;
 import com.beigene.beone.gateway.util.JsonUtil;
-import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.gateway.filter.GatewayFilter;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.http.server.PathContainer;
 import org.springframework.stereotype.Component;
-import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.util.pattern.PathPattern;
-import org.springframework.web.util.pattern.PathPatternParser;
-import reactor.core.publisher.Mono;
 
 import java.util.List;
 
 @Slf4j
 @Component
 public class PermissionValidatorGatewayFilterFactory extends AbstractValidatorGatewayFilterFactory<PermissionValidatorProperties> {
-    private final PermissionService permissionService;
+    private final BeOneManagementWebClient beOneManagementWebClient;
 
-    public PermissionValidatorGatewayFilterFactory(PermissionValidatorProperties config, PermissionService permissionService) {
+    public PermissionValidatorGatewayFilterFactory(PermissionValidatorProperties config, BeOneManagementWebClient beOneManagementWebClient) {
         super(PermissionValidatorProperties.class, config);
-        this.permissionService = permissionService;
+        this.beOneManagementWebClient = beOneManagementWebClient;
     }
 
     @Override
@@ -49,7 +39,7 @@ public class PermissionValidatorGatewayFilterFactory extends AbstractValidatorGa
             String applicationId = config.getApplicationId();
             User user = (User) getBeOneVariable(exchange, Constants.HEADER_USER);
 
-            return permissionService.getPermissions3(applicationId, JsonUtil.serialize(user))
+            return beOneManagementWebClient.getPermissions3(applicationId, JsonUtil.serialize(user))
                     .flatMap(permissionResult -> {
                         /*if ("OK".equalsIgnoreCase(permissionResult.getCode())) {
                             PathPatternParser parser = PathPatternParser.defaultInstance;
