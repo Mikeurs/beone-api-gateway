@@ -29,10 +29,6 @@ spring:
       discovery:
         locator:
           enabled: true
-      permission-validator:
-        ignoreUrls:
-          - test
-        applicationId: APP-BEONE-BIO-NEXUS
 aad-authentication-properties:
   ignoreUrls:
     - /beone-management/login/**

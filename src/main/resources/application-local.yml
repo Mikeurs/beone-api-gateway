@@ -29,10 +29,12 @@ spring:
       discovery:
         locator:
           enabled: true
+      default-filters:
+        - name: TokenValidator
       permission-validator:
         ignoreUrls:
-          - /test
-        applicationId: APP-BEONE-BIO-NEXUS
+          - /test/**
+        applicationId: asdfasf
 aad-authentication-properties:
   ignoreUrls:
     - /beone-management/login/**
@@ -51,5 +53,5 @@ gateway:
   routes:
     config:
       data-id: gateway-routes-1  #动态路由
-      group: DEV_GROUP
+      group: BEONE_GROUP
       namespace: beone
