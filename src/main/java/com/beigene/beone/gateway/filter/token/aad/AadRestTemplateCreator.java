@@ -1,4 +1,4 @@
-package com.beigene.beone.gateway.aad;
+package com.beigene.beone.gateway.filter.token.aad;
 
 import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.http.converter.FormHttpMessageConverter;

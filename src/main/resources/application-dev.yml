@@ -12,7 +12,7 @@ beone:
       clientSecret: QCh8Q~3_DkWpURzVBz_RGHLYHA5-Uh9QsCr.Ncju
 spring:
   application:
-    name: beone-api-gateway
+    name: beone-api-gateway-1
   main:
     web-application-type: reactive
   cloud:
@@ -31,6 +31,20 @@ spring:
           enabled: true
       default-filters:
         - name: TokenValidator
+      permission-validator:
+        ignoreUrls:
+          - /test/**
+        applicationId: testid
+aad-authentication-properties:
+  ignoreUrls:
+    - /beone-management/login/**
+    - /api1/bionexus/transaction/**
+    - /api/bionexus/transaction/**
+  tenantId: 7dbc552d-50d7-4396-aeb9-04d0d393261b
+  clientId: 244a9262-04ff-4f5b-8958-2eeb0cedb928
+  objectId: bec01019-8b03-4fbf-b2f3-5d3902690407
+  secretId: b5701c00-5a71-4cd4-885a-680f2d88dc2a
+  clientSecret: QCh8Q~3_DkWpURzVBz_RGHLYHA5-Uh9QsCr.Ncju
 #          routes:
 #            - id: beone-management
 #              uri: lb://beone-management
@@ -39,6 +53,6 @@ spring:
 gateway:
   routes:
     config:
-      data-id: gateway-routes  #动态路由
-      group: DEV_GROUP
+      data-id: gateway-routes-1  #动态路由, DEV环境下会被k8s配置文件覆盖
+      group: BEONE_GROUP
       namespace: beone

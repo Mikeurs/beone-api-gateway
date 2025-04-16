@@ -7,18 +7,18 @@
     <parent>
         <groupId>com.beigene.beone</groupId>
         <artifactId>beone-parent</artifactId>
-        <version>1.0.0-RELEASE</version>
+        <version>1.0.1-RELEASE</version>
     </parent>
 
     <artifactId>beone-api-gateway</artifactId>
-    <version>1.0.0-RELEASE</version>
+    <version>1.1.0-RELEASE</version>
 
     <properties>
         <maven.compiler.source>17</maven.compiler.source>
         <maven.compiler.target>17</maven.compiler.target>
         <maven.deploy.skip>true</maven.deploy.skip>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <beone-framework-constant.version>1.0.2-RELEASE</beone-framework-constant.version>
+        <beone-framework-constant.version>1.0.6-RELEASE</beone-framework-constant.version>
     </properties>
 
     <dependencies>
@@ -60,6 +60,11 @@
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>junit</groupId>
+            <artifactId>junit</artifactId>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 
