@@ -10,6 +10,9 @@ import reactor.core.publisher.Mono;
 
 import java.util.List;
 
+/**
+ * @see com.beigene.beone.gateway.config.WebClientConfig
+ */
 @Service
 public class BeOneManagementWebClient {
 
