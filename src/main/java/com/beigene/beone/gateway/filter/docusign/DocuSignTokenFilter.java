@@ -1,6 +1,8 @@
 package com.beigene.beone.gateway.filter.docusign;
 
 import com.beigene.beone.gateway.filter.AbstractValidatorGatewayFilterFactory;
+import com.docusign.esign.client.ApiClient;
+import com.docusign.esign.client.auth.OAuth;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import lombok.extern.slf4j.Slf4j;
@@ -19,14 +21,15 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
+import java.io.FileInputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.security.KeyFactory;
 import java.security.NoSuchAlgorithmException;
 import java.security.PrivateKey;
 import java.security.spec.PKCS8EncodedKeySpec;
-import java.util.Base64;
-import java.util.Date;
-import java.util.HashMap;
+import java.util.*;
 
 @Slf4j
 @Component
@@ -45,62 +48,64 @@ public class DocuSignTokenFilter implements GlobalFilter, Ordered {
             return chain.filter(exchange);
         }
 
-        // 加载私钥
-        byte[] privateKeyBytes = Base64.getDecoder().decode(PRIVATE_KEY);
-        PKCS8EncodedKeySpec keySpec = new PKCS8EncodedKeySpec(privateKeyBytes);
-        KeyFactory keyFactory = null;
+
         try {
-            keyFactory = KeyFactory.getInstance("RSA");
-            PrivateKey privateKey = keyFactory.generatePrivate(keySpec);
+            /*Properties prop = new Properties();
+            String fileName = "app.config";
+            FileInputStream fis = new FileInputStream(fileName);
+            prop.load(fis);*/
 
+            ApiClient apiClient = new ApiClient();
+            apiClient.setOAuthBasePath("account-d.docusign.com");
+            ArrayList<String> scopes = new ArrayList<String>();
+            scopes.add("signature");
+            scopes.add("impersonation");
 
-            // 构建JWT payload
-            String jwtToken = Jwts.builder()
-                    .setIssuer(CLIENT_ID)
-                    .setSubject(USER_EMAIL)
-                    .setAudience("account-d.docusign.com")
-                    .setIssuedAt(new Date())
-                    .setExpiration(new Date(System.currentTimeMillis() + 3600 * 1000)) // 1小时有效期
-                    .claim("scope", "signature impersonation")
-                    .signWith(privateKey, SignatureAlgorithm.RS256)
-                    .compact();
+            byte[] privateKeyBytes = getRSAPrivateKey(PRIVATE_KEY).getEncoded();
+            PrivateKey privateKey = getRSAPrivateKey(PRIVATE_KEY);
 
-            // 交换访问令牌
-            CloseableHttpClient httpClient = HttpClients.createDefault();
-            HttpPost httpPost = new HttpPost("https://account-d.docusign.com/oauth/token");
-            httpPost.setHeader("Content-Type", "application/x-www-form-urlencoded");
-
-            String requestBody = "grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=" + jwtToken;
-            httpPost.setEntity(new StringEntity(requestBody, StandardCharsets.UTF_8));
-
-            HttpResponse response = httpClient.execute(httpPost);
-            String responseBody = EntityUtils.toString(response.getEntity());
-
-
-            // 获取访问令牌
-            if (response.getStatusLine().getStatusCode() == 200) {
-                JSONObject jsonResponse = new JSONObject(responseBody);
-                String TOKEN_CACHE = jsonResponse.getString("access_token");
-                long EXPIRED = System.currentTimeMillis() + jsonResponse.getLong("expires_in") * 1000;
-                System.out.println("Access Token: " + TOKEN_CACHE);
-            } else {
-                System.out.println("Error: " + responseBody);
-            }
-
-            httpClient.close();
-
+            OAuth.OAuthToken oAuthToken = apiClient.requestJWTUserToken(
+                    CLIENT_ID,
+                    USER_EMAIL,
+                    scopes,
+                    privateKeyBytes,
+                    3600);
+            String accessToken = oAuthToken.getAccessToken();
         } catch (Exception e) {
-            log.error("Error generating private key: ", e);
+            log.error("Error obtaining DocuSign access token", e);
         }
-
-
-
-
         return chain.filter(exchange);
     }
 
     @Override
     public int getOrder() {
         return NettyWriteResponseFilter.WRITE_RESPONSE_FILTER_ORDER + 2;
+    }
+
+    /**
+     * 将PKCS#8格式的RSA私钥字符串转换为PrivateKey对象
+     */
+    private PrivateKey getRSAPrivateKey(String privateKeyPEM) throws Exception {
+        try {
+            // 处理PEM格式私钥，去除页眉页脚和换行符
+            String privateKeyContent = privateKeyPEM
+                    .replace("-----BEGIN RSA PRIVATE KEY-----", "")
+                    .replace("-----END RSA PRIVATE KEY-----", "")
+                    .replaceAll("\\s+", "");
+
+            // Base64解码
+            byte[] privateKeyBytes = Base64.getDecoder().decode(privateKeyContent);
+
+            // 生成PrivateKey对象
+            PKCS8EncodedKeySpec keySpec = new PKCS8EncodedKeySpec(privateKeyBytes);
+            KeyFactory keyFactory = KeyFactory.getInstance("RSA");
+            return keyFactory.generatePrivate(keySpec);
+        } catch (NoSuchAlgorithmException e) {
+            log.error("RSA algorithm not found", e);
+            throw e;
+        } catch (Exception e) {
+            log.error("Error converting private key", e);
+            throw e;
+        }
     }
 }
