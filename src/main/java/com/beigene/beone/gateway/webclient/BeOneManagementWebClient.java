@@ -1,4 +1,5 @@
 package com.beigene.beone.gateway.webclient;
+
 import com.beigene.beone.framework.constant.model.ApiResult;
 import com.beigene.beone.framework.constant.model.Constants;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,17 +11,15 @@ import reactor.core.publisher.Mono;
 
 import java.util.List;
 
-/**
- * @see com.beigene.beone.gateway.config.WebClientConfig
- */
 @Service
 public class BeOneManagementWebClient {
 
     private final WebClient webClient;
 
     @Autowired
-    public BeOneManagementWebClient(WebClient webClient) {
-        this.webClient = webClient;
+    public BeOneManagementWebClient(WebClientFactory webClientFactory) {
+        // 使用工厂创建指向"beone-management"服务的WebClient
+        this.webClient = webClientFactory.createWebClient("beone-management");
     }
 
     public Mono<ApiResult<List<ResourceResponse>>> getPermissions(String applicationId, String userJson) {
