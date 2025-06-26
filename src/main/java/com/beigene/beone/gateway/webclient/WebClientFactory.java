@@ -20,6 +20,12 @@ public class WebClientFactory {
                 .build();
     }
 
+    public WebClient createExternalWebClient(String baseUrl) {
+        return WebClient.builder()
+                .baseUrl(baseUrl)
+                .build();
+    }
+
     private String getServiceUrl(String serviceName) {
         return discoveryClient.getInstances(serviceName).stream()
                 .findFirst()
