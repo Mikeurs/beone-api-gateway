@@ -3,14 +3,20 @@ package com.beigene.beone.gateway.webclient;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
+import org.bouncycastle.asn1.pkcs.PrivateKeyInfo;
+import org.bouncycastle.openssl.PEMKeyPair;
+import org.bouncycastle.openssl.PEMParser;
+import org.bouncycastle.openssl.jcajce.JcaPEMKeyConverter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
 
+import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyFactory;
 import java.security.interfaces.RSAPrivateKey;
+import java.security.interfaces.RSAPublicKey;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.util.Base64;
 import java.util.Date;
@@ -56,7 +62,7 @@ public class DocuSignWebClient {
     public DocuSignWebClient(WebClientFactory webClientFactory) {
         // 使用工厂创建指向外部地址的WebClient
         this.docusignWebClient = webClientFactory.createExternalWebClient(
-                "https://account-d.docusign.com/oauth/token"
+                "https://account-d.docusign.com"
         );
     }
 
@@ -122,13 +128,20 @@ public class DocuSignWebClient {
     }
 
     private RSAPrivateKey parsePrivateKey(String pemKey) throws Exception {
-        String privateKeyPEM = pemKey;/*pemKey
-                .replace("-----BEGIN RSA PRIVATE KEY-----", "")
-                .replace("-----END RSA PRIVATE KEY-----", "")
-                .replaceAll("\\s", "");*/
+        PEMParser pemParser = new PEMParser(new StringReader(pemKey));
+        Object object = pemParser.readObject();
+        pemParser.close();
 
-        byte[] decoded = Base64.getDecoder().decode(privateKeyPEM);
-        KeyFactory keyFactory = KeyFactory.getInstance("RSA");
-        return (RSAPrivateKey) keyFactory.generatePrivate(new PKCS8EncodedKeySpec(decoded));
+        // 如果是 PEMKeyPair，提取私钥
+        if (object instanceof org.bouncycastle.openssl.PEMKeyPair pemKeyPair) {
+            JcaPEMKeyConverter converter = new JcaPEMKeyConverter();
+            return (RSAPrivateKey) converter.getKeyPair(pemKeyPair).getPrivate();
+        } else if (object instanceof RSAPrivateKey rsaPrivateKey) {
+            return rsaPrivateKey; // 如果直接是 RSAPrivateKey 对象
+        }
+
+        throw new IllegalArgumentException("提供的 PEM 格式私钥不受支持或无效");
     }
+
 }
+
