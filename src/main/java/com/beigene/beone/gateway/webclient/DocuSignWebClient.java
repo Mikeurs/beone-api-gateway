@@ -12,6 +12,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
 
+import java.io.BufferedReader;
+import java.io.FileReader;
+import java.io.IOException;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyFactory;
@@ -25,45 +28,16 @@ import java.util.Date;
 public class DocuSignWebClient {
     private static final String CLIENT_ID = "93cd1db1-c031-4cbf-be23-896253bdefd7";
     private static final String USER_EMAIL = "ded8288d-1dcd-42c9-a113-4d63cff74c60";
-    private static final String PRIVATE_KEY = """
-            -----BEGIN RSA PRIVATE KEY-----
-            MIIEogIBAAKCAQEAjhTsz9YTb3521USgUV731OjBUAScKUwIxO6gX4s3tmxsDa6g
-            wzZovgu3f5ISDmH0VQSVIqROMzht5xNjXSbMtdwRcKrp0vEljHQo3H8gW5wGeXWs
-            I9F80KkikgWLetIQ3VW3+qrWl3yLHtZ/3MjmFKBhyNFwzU3cJWZLwtIZ2D0CjzzV
-            6qNrljqgJIafMSQUbiiEi9gtFFhGJQRlVjX2HCYD7KTTrG9wJ7ZbL8Da8cnr76QI
-            wz5yt6KI2ZvQ8/Vgab3gxItngu7yLoZuVMJag7ediZqEYfMiMIy8KDhOeeYJFcRU
-            GkuSR2JnL5zK29zmitx228nr2mOHtxtAJ9IPVQIDAQABAoIBABr+s0q+yhUMMmBN
-            aGdlc5F+gqIlKhV3lo/yJcLZdOWiXnpQBEfqycZX/A6PLoKQjmdr1jkNfjUhotH9
-            X0rm0Qy5ig+9zWzQd/miZVQVjEyTjbBckO8CQaR0ijazun9Es8MV4v2LoXeJSHZ8
-            uzDz87EWEtYgov3C7hGmCL10hUgN8JZCewGPgJoZ3bEe/me17HU7Tsv3tpeeqTSF
-            3QuZJWuKyb6vM3xQfhGWCselFDSzhLNKYOaAYr46iT+Nq51Oij0rgK16uRvOV1X+
-            k3jdXRrWlfnFV+0vxFdmRkxK5UCQc4v7n3KsxVEpCHpNkAlarCgigvCFFyEyip6J
-            pdP08KECgYEA05l8CqFzQSyvnd4xdtSq/Cy06Fy52qoSKQfeCoq+nKLGnVuvvaMt
-            BBITRPOWqgGaExHf5PS2KecHE13kIi3pQAGns7Mqlm5FGRh80/OEHKd71U+//qy1
-            p/Hdh03ksclBTydrDERGtuRLcq2tBm1NqC3nNG2tSwwxlbZcqyH44OECgYEAq+Ul
-            F7RFeiziHjXErR0rTMA0ci5Gem/2r62BhhQC2CmCvH1QYv6ix/u1nRR7poGdMwHw
-            UWjusiNbqzk9kSNFRojk9xhEgoM1AEfevMrUP50sjn483Sq3rTfnDpnMDZJutEyU
-            PwvAYlsEn6RTkNRgHw9wzzb/KIruf7zM8hKF2PUCgYBYkQqpTHB4XCLZmhHsIhG7
-            YV8LTxx/mOXnBKL8mJw15a/qV2EUqAMEjChCmQ579BWwW6/yHjdNDKUahxcg80SJ
-            BOhTv+9YbalAWs6MzIWElNmxLCM5jsKuG/9UTdcmTw2l+uLEjKNok9+8jVM5uHBj
-            r2rxt+Jr4huzBVR+UMbiIQKBgGiVmIXdltAI8uKykCFLuAaQgthds1/XM14b0MyE
-            7F4ck4CfNgOlLeFDEnKp/bmG7uAT8+V0VJZp0OJSh1UBAqsxqy1zxGsr7VloYOq4
-            9X5m4K8pu1pNHUf01U4a4P349AYa+a+KNNkiy6Nd1cIulPUQ7fAFZCWEsith8cfu
-            4STpAoGAEvuDpif0p+vDW5SO4hXGWLZ0HCnz3nNcE/WHTSMvt/lsQLiW1DVhtXkk
-            kYSi7uLcqRINpxWTpj6gu1lj6hhbmRqflr3ncayVm0Vk6tJOg9vlWxIO6F0RqXm3
-            kcFWjmDAsqaHEmpgMGbF9Rm7ACVmWGhg70vJHUDqRkF8fyNg6N4=
-            -----END RSA PRIVATE KEY-----
-            """;
-
-
-    private final WebClient docusignWebClient;
+    private RSAPrivateKey privateKey;
+    private WebClient docusignWebClient;
 
     @Autowired
-    public DocuSignWebClient(WebClientFactory webClientFactory) {
+    public DocuSignWebClient(WebClientFactory webClientFactory) throws Exception {
         // 使用工厂创建指向外部地址的WebClient
         this.docusignWebClient = webClientFactory.createExternalWebClient(
                 "https://account-d.docusign.com"
         );
+        this.privateKey = readPrivateKeyFromFile("src/main/resources/private_key.pem");
     }
 
     public Mono<String> getOAuthToken() {
@@ -92,6 +66,20 @@ public class DocuSignWebClient {
         }
     }
 
+    private RSAPrivateKey readPrivateKeyFromFile(String filePath) throws Exception {
+        StringBuilder pemStringBuilder = new StringBuilder();
+        try (BufferedReader br = new BufferedReader(new FileReader(filePath))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                pemStringBuilder.append(line).append("\n");
+            }
+        } catch (IOException e) {
+            throw new RuntimeException("读取私钥文件失败: " + e.getMessage(), e);
+        }
+
+        return parsePrivateKey(pemStringBuilder.toString());
+    }
+
     public Mono<String> getJwtToken() {
         try {
             // 创建 JWT
@@ -112,9 +100,6 @@ public class DocuSignWebClient {
     }
 
     private String generateJwtToken() throws Exception {
-        // 转换 PEM 格式私钥
-        RSAPrivateKey privateKey = parsePrivateKey(PRIVATE_KEY);
-
         // 使用 jjwt 生成 JWT Token
         return Jwts.builder()
                 .setIssuer(CLIENT_ID)

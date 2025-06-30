@@ -15,6 +15,7 @@ public enum ResultCodeEnum {
     NOT_ACCEPTABLE("900406", "Not Acceptable"),
     PROXY_AUTHENTICATION_REQUIRED("900407", "Proxy Authentication Required"),
     REQUEST_TIMEOUT("900408", "Request Timeout"),
+    OUTBOUND_REQUEST_TOKEN_GET_FAILED("900409", "Outbound Request Token Get Failed"),
 
     INTERNAL_SERVER_ERROR("900500", "Internal Server Error"),
     NOT_IMPLEMENTED("900501", "Not Implemented"),
