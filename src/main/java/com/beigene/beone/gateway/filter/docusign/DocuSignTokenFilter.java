@@ -4,6 +4,8 @@ import com.beigene.beone.framework.constant.model.ApiResult;
 import com.beigene.beone.gateway.constant.ResultCodeEnum;
 import com.beigene.beone.gateway.util.JsonUtil;
 import com.beigene.beone.gateway.webclient.DocuSignWebClient;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
@@ -17,6 +19,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 @Slf4j
@@ -34,20 +37,16 @@ public class DocuSignTokenFilter implements GlobalFilter, Ordered {
 
         return docuSignWebClient.getOAuthToken()
                 .flatMap(token -> {
+                    String accessToken = extractAccessToken(token); // 提取 token
+
                     log.info("##DocuSignTokenFilter## 获取到 DocuSign 访问令牌: {}", token);
 
-                    // 创建 ApiResult 对象
-                    ApiResult<String> apiResult = ApiResult.Success(token);
-
-                    // 序列化 ApiResult 对象
-                    DataBuffer bodyDataBuffer = exchange.getResponse().bufferFactory().wrap(JsonUtil.serialize(apiResult).getBytes(StandardCharsets.UTF_8));
-
                     // 设置响应状态和内容类型
-                    ServerHttpResponse response = exchange.getResponse();
-                    response.setStatusCode(HttpStatus.OK);
-                    response.getHeaders().add("Content-Type", "application/json");
-
-                    return response.writeWith(Mono.just(bodyDataBuffer));
+                    exchange.getAttributes().put("CustomAuthorization", "Bearer " + accessToken);
+                    /*httpRequest.Headers.Add("format", "json");
+                    httpRequest.Headers.Add("accountId", _config.AccountId);
+                    httpRequest.Headers.Add("Accept", "application/json");*/
+                    return chain.filter(exchange);
                 })
                 .onErrorResume(error -> {
                     log.error("##DocuSignTokenFilter## 获取 DocuSign 访问令牌失败: {}", error.getMessage());
@@ -76,7 +75,17 @@ public class DocuSignTokenFilter implements GlobalFilter, Ordered {
         return NettyWriteResponseFilter.WRITE_RESPONSE_FILTER_ORDER + 2;
     }
 
-
+    // 提取 access_token 的方法
+    private String extractAccessToken(String jsonResponse) {
+        try {
+            // 使用 ObjectMapper 来解析 JSON
+            ObjectMapper objectMapper = new ObjectMapper();
+            JsonNode jsonNode = objectMapper.readTree(jsonResponse);
+            return jsonNode.get("access_token").asText(); // 读取 access_token 的值
+        } catch (IOException e) {
+            throw new RuntimeException("解析 JSON 响应失败: " + e.getMessage(), e);
+        }
+    }
 
 
 }

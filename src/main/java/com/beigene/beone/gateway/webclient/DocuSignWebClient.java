@@ -8,6 +8,8 @@ import org.bouncycastle.openssl.PEMKeyPair;
 import org.bouncycastle.openssl.PEMParser;
 import org.bouncycastle.openssl.jcajce.JcaPEMKeyConverter;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.buffer.DataBuffer;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
@@ -23,11 +25,14 @@ import java.security.interfaces.RSAPublicKey;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.util.Base64;
 import java.util.Date;
+import java.util.List;
+import java.util.Map;
 
 @Service
 public class DocuSignWebClient {
     private static final String CLIENT_ID = "93cd1db1-c031-4cbf-be23-896253bdefd7";
     private static final String USER_EMAIL = "ded8288d-1dcd-42c9-a113-4d63cff74c60";
+    private static final String ACCOUNT_ID = "84ba0449-1bc3-40eb-a7ee-45be135dff35";
     private RSAPrivateKey privateKey;
     private WebClient docusignWebClient;
 
@@ -38,6 +43,36 @@ public class DocuSignWebClient {
                 "https://account-d.docusign.com"
         );
         this.privateKey = readPrivateKeyFromFile("src/main/resources/private_key.pem");
+    }
+
+    // POST 请求转发方法
+    public <T> Mono<T> forwardRequest(String targetUrl, String requestBody, Class<T> responseType, Map<String, String> headers) {
+        return docusignWebClient.post()
+                .uri(targetUrl) // 设置目标 URI
+                .contentType(MediaType.APPLICATION_JSON) // 设置内容类型
+                .headers(httpHeaders -> headers.forEach(httpHeaders::add)) // 添加请求头 // 根据需要设置合适的请求头
+                .bodyValue(requestBody) // 发送请求体
+                .retrieve()
+                .onStatus(status -> !status.is2xxSuccessful(),
+                        response -> response.bodyToMono(responseType)
+                                .flatMap(error -> {
+                                    return Mono.error(new RuntimeException("请求转发失败: " + error));
+                                }))
+                .bodyToMono(responseType); // 返回指定类型的 Mono
+    }
+
+    // GET 请求转发方法
+    public <T> Mono<T> forwardGetRequest(String targetUrl, Class<T> responseType, Map<String, String> headers) {
+        return docusignWebClient.get()
+                .uri(targetUrl) // 设置目标 URI
+                .headers(httpHeaders -> headers.forEach(httpHeaders::add)) // 添加请求头
+                .retrieve()
+                .onStatus(status -> !status.is2xxSuccessful(),
+                        response -> response.bodyToMono(String.class)
+                                .flatMap(error -> {
+                                    return Mono.error(new RuntimeException("请求转发失败: " + error));
+                                }))
+                .bodyToMono(responseType); // 返回指定类型的 Mono
     }
 
     public Mono<String> getOAuthToken() {
