@@ -2,7 +2,11 @@ package com.beigene.beone.gateway.filter.docusign;
 
 import com.beigene.beone.gateway.webclient.DocuSignWebClient;
 import com.docusign.esign.model.EnvelopeDefinition;
+import com.docusign.esign.model.EnvelopeSummary;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
@@ -21,6 +25,7 @@ import reactor.core.publisher.Mono;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.Map;
 
 @Slf4j
@@ -62,29 +67,36 @@ public class ResponseMiddlewareFilter  implements GlobalFilter, Ordered {
                         }
                         String requestBody = requestBodyBuilder.toString(); // 完整请求体
 
-                        // 将 JSON 字符串反序列化为 EnvelopeDefinition 对象
-                        EnvelopeDefinition envelopeDefinition;
                         try {
-                            ObjectMapper objectMapper = new ObjectMapper();
-                            envelopeDefinition = objectMapper.readValue(requestBody, EnvelopeDefinition.class);
-                            requestBody = objectMapper.writeValueAsString(envelopeDefinition);
+                            // 序列化为 JSON 字符串
+                            String filteredRequestBody = removeNullFields(requestBody);
+
+                            // 使用 docuSignWebClient 转发 POST 请求
+                            return docuSignWebClient.forwardRequest(targetUrl, filteredRequestBody, EnvelopeSummary.class, headers)
+                                    .flatMap(envelopeSummary -> {
+                                        // 将 EnvelopeSummary 对象转换为 JSON 字符串
+                                        ObjectMapper objectMapper = new ObjectMapper();
+                                        String responseJson;
+                                        try {
+                                            responseJson = objectMapper.writeValueAsString(envelopeSummary);
+                                        } catch (JsonProcessingException e) {
+                                            return Mono.error(new RuntimeException("无法将 EnvelopeSummary 序列化为 JSON: " + e.getMessage()));
+                                        }
+
+                                        // 将 JSON 字符串转换为字节数组，以写回响应
+                                        byte[] responseBytes = responseJson.getBytes(StandardCharsets.UTF_8);
+
+                                        // 将响应返回给客户端
+                                        ServerHttpResponse responseToClient = exchange.getResponse();
+                                        responseToClient.setStatusCode(HttpStatus.OK);
+                                        responseToClient.getHeaders().setContentType(MediaType.APPLICATION_JSON); // 设置内容类型
+
+                                        DataBuffer bodyDataBuffer = responseToClient.bufferFactory().wrap(responseBytes);
+                                        return responseToClient.writeWith(Mono.just(bodyDataBuffer));
+                                    });
                         } catch (IOException e) {
                             return Mono.error(new RuntimeException("请求体解析失败: " + e.getMessage()));
                         }
-
-
-
-                        // 使用 docuSignWebClient 转发 POST 请求
-                        return docuSignWebClient.forwardRequest(targetUrl, requestBody, String.class, headers)
-                                .flatMap(response -> {
-                                    // 将响应返回给客户端
-                                    ServerHttpResponse responseToClient = exchange.getResponse();
-                                    responseToClient.setStatusCode(HttpStatus.OK);
-                                    responseToClient.getHeaders().setContentType(MediaType.APPLICATION_JSON); // 设置内容类型
-
-                                    DataBuffer bodyDataBuffer = responseToClient.bufferFactory().wrap(response.getBytes(StandardCharsets.UTF_8));
-                                    return responseToClient.writeWith(Mono.just(bodyDataBuffer));
-                                });
                     })
                     .onErrorResume(error -> {
                         log.error("请求转发失败: {}", error.getMessage());
@@ -123,5 +135,42 @@ public class ResponseMiddlewareFilter  implements GlobalFilter, Ordered {
     @Override
     public int getOrder() {
         return NettyWriteResponseFilter.WRITE_RESPONSE_FILTER_ORDER + 2;
+    }
+
+    private String removeNullFields(String jsonString) throws IOException {
+        ObjectMapper objectMapper = new ObjectMapper();
+
+        // 解析 JSON 到 JsonNode
+        JsonNode rootNode = objectMapper.readTree(jsonString);
+
+        // 处理并移除 Null 字段
+        removeNullFieldsRecursively(rootNode);
+
+        // 将处理后的 JsonNode 序列化回 JSON 字符串
+        return objectMapper.writeValueAsString(rootNode);
+    }
+
+    /**
+     * 递归移除 JSON Node 中的 Null 字段
+     * @param node
+     */
+    private void removeNullFieldsRecursively(JsonNode node) {
+        if (node.isObject()) {
+            ObjectNode objectNode = (ObjectNode) node;
+            Iterator<String> fieldNames = objectNode.fieldNames();
+            while (fieldNames.hasNext()) {
+                String fieldName = fieldNames.next();
+                JsonNode childNode = objectNode.get(fieldName);
+                if (childNode.isNull()) {
+                    fieldNames.remove();
+                } else {
+                    removeNullFieldsRecursively(childNode);
+                }
+            }
+        } else if (node.isArray()) {
+            for (JsonNode arrayItem : node) {
+                removeNullFieldsRecursively(arrayItem);
+            }
+        }
     }
 }

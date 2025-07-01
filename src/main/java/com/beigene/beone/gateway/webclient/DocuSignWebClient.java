@@ -54,7 +54,7 @@ public class DocuSignWebClient {
                 .bodyValue(requestBody) // 发送请求体
                 .retrieve()
                 .onStatus(status -> !status.is2xxSuccessful(),
-                        response -> response.bodyToMono(responseType)
+                        response -> response.bodyToMono(String.class)
                                 .flatMap(error -> {
                                     return Mono.error(new RuntimeException("请求转发失败: " + error));
                                 }))
