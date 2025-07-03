@@ -27,6 +27,7 @@ import java.util.Base64;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.net.URL;
 
 @Service
 public class DocuSignWebClient {
@@ -42,7 +43,10 @@ public class DocuSignWebClient {
         this.docusignWebClient = webClientFactory.createExternalWebClient(
                 "https://account-d.docusign.com"
         );
-        this.privateKey = readPrivateKeyFromFile("src/main/resources/private_key.pem");
+
+        URL resource = getClass().getClassLoader().getResource("private_key.pem");
+        String path = resource.getPath();
+        this.privateKey = readPrivateKeyFromFile(path);
     }
 
     // POST 请求转发方法
