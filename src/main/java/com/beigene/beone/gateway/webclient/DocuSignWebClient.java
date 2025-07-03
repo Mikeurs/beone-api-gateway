@@ -13,6 +13,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.buffer.DataBuffer;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StreamUtils;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
 
@@ -49,7 +50,7 @@ public class DocuSignWebClient {
         URL resource = getClass().getClassLoader().getResource("private_key.pem");
         String path = resource.getPath();
 
-        this.privateKey = readPrivateKeyFromFile(path);
+        this.privateKey = readPrivateKeyFromFile("private_key.pem");
     }
 
     // POST 请求转发方法
@@ -133,35 +134,29 @@ public class DocuSignWebClient {
         }
     }
 
-    private RSAPrivateKey readPrivateKeyFromFile(String filePath) throws Exception {
-        // 记录操作开始
-        log.info("开始加载私钥文件，路径：{}", filePath);
-        ClassPathResource resource = new ClassPathResource(filePath);
-        // 前置文件检查
-        File keyFile = new File(resource.getPath());
-        if (!keyFile.exists()) {
-            String errorMsg = "私钥文件不存在，路径：" + filePath;
+    private RSAPrivateKey readPrivateKeyFromFile(String classpathPath) throws Exception {
+        log.info("开始加载类路径私钥资源: {}", classpathPath);
+
+        ClassPathResource resource = new ClassPathResource(classpathPath);
+
+        /*if (!resource.exists()) {
+            String errorMsg = "私钥资源不存在，类路径: " + classpathPath;
             log.error(errorMsg);
             throw new FileNotFoundException(errorMsg);
-        }
-        if (!keyFile.canRead()) {
-            String errorMsg = "没有读取权限，文件路径：" + filePath;
-            log.error(errorMsg);
-            throw new SecurityException(errorMsg);
-        }
+        }*/
 
+        try (InputStream inputStream = resource.getInputStream()) {
+            log.debug("成功打开资源流，开始读取内容...");
 
-        StringBuilder pemStringBuilder = new StringBuilder();
-        try (BufferedReader br = new BufferedReader(new FileReader(filePath))) {
-            String line;
-            while ((line = br.readLine()) != null) {
-                pemStringBuilder.append(line).append("\n");
-            }
+            String pemContent = StreamUtils.copyToString(inputStream, StandardCharsets.UTF_8);
+            log.debug("读取到PEM内容 (长度: {} 字符)", pemContent.length());
+
+            return parsePrivateKey(pemContent);
         } catch (IOException e) {
-            throw new RuntimeException("读取私钥文件失败: " + e.getMessage(), e);
+            String errorMsg = "私钥资源读取失败: " + classpathPath;
+            log.error(errorMsg, e);
+            throw new IOException(errorMsg, e);
         }
-
-        return parsePrivateKey(pemStringBuilder.toString());
     }
 
     public Mono<String> getJwtToken() {
