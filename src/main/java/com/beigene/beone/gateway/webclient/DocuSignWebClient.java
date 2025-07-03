@@ -49,7 +49,7 @@ public class DocuSignWebClient {
     }
 
     // POST 请求转发方法
-    public <T> Mono<T> forwardRequest(String targetUrl, String requestBody, HttpHeaders headers) {
+    public <T> Mono<T> forwardRequest(String targetUrl, String requestBody, HttpHeaders headers, String token) {
         return docusignWebClient.post()
                 .uri(targetUrl) // 设置目标 URI
                 .contentType(MediaType.APPLICATION_JSON) // 设置内容类型
@@ -58,7 +58,11 @@ public class DocuSignWebClient {
                             // 复制所有请求头
                             headers.forEach((name, values) -> {
                                 values.forEach(value -> httpHeaders.add(name, value));
-                            });}
+                            });
+                            httpHeaders.add("Authorization", token); // 添加 Authorization 标头
+                            httpHeaders.add("format", "json"); // 添加其他自定义标头
+                            httpHeaders.add("Accept", "application/json"); // 设置接受的内容类型
+                        }
                 )
                 .bodyValue(requestBody) // 发送请求体
                 .retrieve()
@@ -71,7 +75,7 @@ public class DocuSignWebClient {
     }
 
     // GET 请求转发方法
-    public <T> Mono<T> forwardGetRequest(String targetUrl, Class<T> responseType, HttpHeaders headers) {
+    public <T> Mono<T> forwardGetRequest(String targetUrl, Class<T> responseType, HttpHeaders headers, String token) {
         return docusignWebClient.get()
                 .uri(targetUrl) // 设置目标 URI
                 .headers(
@@ -79,7 +83,11 @@ public class DocuSignWebClient {
                             // 复制所有请求头
                             headers.forEach((name, values) -> {
                                 values.forEach(value -> httpHeaders.add(name, value));
-                            });}
+                            });
+                            httpHeaders.add("Authorization", token); // 添加 Authorization 标头
+                            httpHeaders.add("format", "json"); // 添加其他自定义标头
+                            httpHeaders.add("Accept", "application/json"); // 设置接受的内容类型
+                        }
                 ) // 添加请求头
                 .retrieve()
                 .onStatus(status -> !status.is2xxSuccessful(),

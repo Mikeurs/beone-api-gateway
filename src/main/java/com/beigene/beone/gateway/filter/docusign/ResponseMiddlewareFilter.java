@@ -52,9 +52,7 @@ public class ResponseMiddlewareFilter  implements GlobalFilter, Ordered {
 
         HttpHeaders headers = exchange.getRequest().getHeaders();
         //Map<String, String> headers = new HashMap<>();
-        headers.set("Authorization", token); // 添加 Authorization 标头
-        headers.set("format", "json"); // 添加其他自定义标头
-        headers.set("Accept", "application/json"); // 设置接受的内容类型
+
         // 检查请求方法并处理
         if (exchange.getRequest().getMethod() == HttpMethod.POST) {
             // 处理 POST 请求
@@ -73,7 +71,7 @@ public class ResponseMiddlewareFilter  implements GlobalFilter, Ordered {
                             String filteredRequestBody = removeNullFields(requestBody);
 
                             // 关键修改点：直接返回 EnvelopeSummary 对象，由框架自动序列化
-                            return docuSignWebClient.forwardRequest(targetUrl, filteredRequestBody, headers)
+                            return docuSignWebClient.forwardRequest(targetUrl, filteredRequestBody, headers, token)
                                     .flatMap(responseModel -> {
                                         ServerHttpResponse response = exchange.getResponse();
                                         response.setStatusCode(HttpStatus.OK);
@@ -99,7 +97,7 @@ public class ResponseMiddlewareFilter  implements GlobalFilter, Ordered {
                     });
         } else if (exchange.getRequest().getMethod() == HttpMethod.GET) {
             // 处理 GET 请求，使用 forwardGetRequest 方法
-            return docuSignWebClient.forwardGetRequest(targetUrl, String.class, headers)
+            return docuSignWebClient.forwardGetRequest(targetUrl, String.class, headers, token)
                     .flatMap(response -> {
                         // 将响应返回给客户端
                         ServerHttpResponse responseToClient = exchange.getResponse();
