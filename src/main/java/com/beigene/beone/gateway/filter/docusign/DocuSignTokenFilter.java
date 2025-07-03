@@ -43,9 +43,7 @@ public class DocuSignTokenFilter implements GlobalFilter, Ordered {
 
                     // 设置响应状态和内容类型
                     exchange.getAttributes().put("CustomAuthorization", "Bearer " + accessToken);
-                    /*httpRequest.Headers.Add("format", "json");
-                    httpRequest.Headers.Add("accountId", _config.AccountId);
-                    httpRequest.Headers.Add("Accept", "application/json");*/
+
                     return chain.filter(exchange);
                 })
                 .onErrorResume(error -> {

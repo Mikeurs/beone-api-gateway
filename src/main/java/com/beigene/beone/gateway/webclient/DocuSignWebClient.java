@@ -11,6 +11,7 @@ import org.bouncycastle.openssl.jcajce.JcaPEMKeyConverter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.buffer.DataBuffer;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StreamUtils;
@@ -34,7 +35,6 @@ import java.net.URL;
 public class DocuSignWebClient {
     private static final String CLIENT_ID = "93cd1db1-c031-4cbf-be23-896253bdefd7";
     private static final String USER_EMAIL = "ded8288d-1dcd-42c9-a113-4d63cff74c60";
-    private static final String ACCOUNT_ID = "84ba0449-1bc3-40eb-a7ee-45be135dff35";
     private RSAPrivateKey privateKey;
     private WebClient docusignWebClient;
 
@@ -45,20 +45,21 @@ public class DocuSignWebClient {
                 "https://account-d.docusign.com"
         );
 
-
-
-        URL resource = getClass().getClassLoader().getResource("private_key.pem");
-        String path = resource.getPath();
-
         this.privateKey = readPrivateKeyFromFile("private_key.pem");
     }
 
     // POST 请求转发方法
-    public <T> Mono<T> forwardRequest(String targetUrl, String requestBody, Class<T> responseType, Map<String, String> headers) {
+    public <T> Mono<T> forwardRequest(String targetUrl, String requestBody, HttpHeaders headers) {
         return docusignWebClient.post()
                 .uri(targetUrl) // 设置目标 URI
                 .contentType(MediaType.APPLICATION_JSON) // 设置内容类型
-                .headers(httpHeaders -> headers.forEach(httpHeaders::add)) // 添加请求头 // 根据需要设置合适的请求头
+                .headers(
+                        httpHeaders -> {
+                            // 复制所有请求头
+                            headers.forEach((name, values) -> {
+                                values.forEach(value -> httpHeaders.add(name, value));
+                            });}
+                )
                 .bodyValue(requestBody) // 发送请求体
                 .retrieve()
                 .onStatus(status -> !status.is2xxSuccessful(),
@@ -66,14 +67,20 @@ public class DocuSignWebClient {
                                 .flatMap(error -> {
                                     return Mono.error(new RuntimeException("请求转发失败: " + error));
                                 }))
-                .bodyToMono(responseType); // 返回指定类型的 Mono
+                .bodyToMono((Class<T>) Object.class); // 返回指定类型的 Mono
     }
 
     // GET 请求转发方法
-    public <T> Mono<T> forwardGetRequest(String targetUrl, Class<T> responseType, Map<String, String> headers) {
+    public <T> Mono<T> forwardGetRequest(String targetUrl, Class<T> responseType, HttpHeaders headers) {
         return docusignWebClient.get()
                 .uri(targetUrl) // 设置目标 URI
-                .headers(httpHeaders -> headers.forEach(httpHeaders::add)) // 添加请求头
+                .headers(
+                        httpHeaders -> {
+                            // 复制所有请求头
+                            headers.forEach((name, values) -> {
+                                values.forEach(value -> httpHeaders.add(name, value));
+                            });}
+                ) // 添加请求头
                 .retrieve()
                 .onStatus(status -> !status.is2xxSuccessful(),
                         response -> response.bodyToMono(String.class)
@@ -138,12 +145,6 @@ public class DocuSignWebClient {
         log.info("开始加载类路径私钥资源: {}", classpathPath);
 
         ClassPathResource resource = new ClassPathResource(classpathPath);
-
-        /*if (!resource.exists()) {
-            String errorMsg = "私钥资源不存在，类路径: " + classpathPath;
-            log.error(errorMsg);
-            throw new FileNotFoundException(errorMsg);
-        }*/
 
         try (InputStream inputStream = resource.getInputStream()) {
             log.debug("成功打开资源流，开始读取内容...");
