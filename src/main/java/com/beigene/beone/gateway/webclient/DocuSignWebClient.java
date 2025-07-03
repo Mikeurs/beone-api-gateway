@@ -3,6 +3,7 @@ package com.beigene.beone.gateway.webclient;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
+import lombok.extern.slf4j.Slf4j;
 import org.bouncycastle.asn1.pkcs.PrivateKeyInfo;
 import org.bouncycastle.openssl.PEMKeyPair;
 import org.bouncycastle.openssl.PEMParser;
@@ -14,10 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
 
-import java.io.BufferedReader;
-import java.io.FileReader;
-import java.io.IOException;
-import java.io.StringReader;
+import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyFactory;
 import java.security.interfaces.RSAPrivateKey;
@@ -29,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.net.URL;
 
+@Slf4j
 @Service
 public class DocuSignWebClient {
     private static final String CLIENT_ID = "93cd1db1-c031-4cbf-be23-896253bdefd7";
@@ -105,7 +104,49 @@ public class DocuSignWebClient {
         }
     }
 
+    private RSAPrivateKey readPrivateKeyFromResource() throws Exception {
+        // 通过类加载器获取资源流
+        try (InputStream keyStream = getClass().getClassLoader().getResourceAsStream("private_key.pem")) {
+            if (keyStream == null) {
+                throw new RuntimeException("私钥文件未找到，请确认resources目录下存在private_key.pem文件");
+            }
+
+            // 使用StringBuilder构建PEM内容
+            StringBuilder pemContent = new StringBuilder();
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(keyStream, StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    // 跳过PEM文件的头尾标记行
+                    if (!line.startsWith("-----BEGIN") && !line.startsWith("-----END")) {
+                        pemContent.append(line);
+                    }
+                }
+            }
+
+            return parsePrivateKey(pemContent.toString());
+        } catch (IOException e) {
+            throw new RuntimeException("读取私钥流失败: " + e.getMessage(), e);
+        }
+    }
+
     private RSAPrivateKey readPrivateKeyFromFile(String filePath) throws Exception {
+        // 记录操作开始
+        log.info("开始加载私钥文件，路径：{}", filePath);
+
+        // 前置文件检查
+        File keyFile = new File(filePath);
+        if (!keyFile.exists()) {
+            String errorMsg = "私钥文件不存在，路径：" + filePath;
+            log.error(errorMsg);
+            throw new FileNotFoundException(errorMsg);
+        }
+        if (!keyFile.canRead()) {
+            String errorMsg = "没有读取权限，文件路径：" + filePath;
+            log.error(errorMsg);
+            throw new SecurityException(errorMsg);
+        }
+
+
         StringBuilder pemStringBuilder = new StringBuilder();
         try (BufferedReader br = new BufferedReader(new FileReader(filePath))) {
             String line;
