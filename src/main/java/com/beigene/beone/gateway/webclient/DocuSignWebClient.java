@@ -9,6 +9,7 @@ import org.bouncycastle.openssl.PEMKeyPair;
 import org.bouncycastle.openssl.PEMParser;
 import org.bouncycastle.openssl.jcajce.JcaPEMKeyConverter;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.buffer.DataBuffer;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
@@ -43,8 +44,11 @@ public class DocuSignWebClient {
                 "https://account-d.docusign.com"
         );
 
+
+
         URL resource = getClass().getClassLoader().getResource("private_key.pem");
         String path = resource.getPath();
+
         this.privateKey = readPrivateKeyFromFile(path);
     }
 
@@ -132,9 +136,9 @@ public class DocuSignWebClient {
     private RSAPrivateKey readPrivateKeyFromFile(String filePath) throws Exception {
         // 记录操作开始
         log.info("开始加载私钥文件，路径：{}", filePath);
-
+        ClassPathResource resource = new ClassPathResource(filePath);
         // 前置文件检查
-        File keyFile = new File(filePath);
+        File keyFile = new File(resource.getPath());
         if (!keyFile.exists()) {
             String errorMsg = "私钥文件不存在，路径：" + filePath;
             log.error(errorMsg);
