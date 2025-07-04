@@ -21,6 +21,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.server.reactive.ServerHttpResponse;
 import org.springframework.stereotype.Component;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.reactive.function.BodyInserters;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
@@ -75,7 +76,7 @@ public class ResponseMiddlewareFilter  implements GlobalFilter, Ordered {
                                     .flatMap(responseModel -> {
                                         ServerHttpResponse response = exchange.getResponse();
                                         response.setStatusCode(HttpStatus.OK);
-                                        response.getHeaders().setContentType(MediaType.APPLICATION_JSON);
+                                        //response.getHeaders().setContentType(MediaType.APPLICATION_JSON);
 
                                         try {
                                             return response.writeWith(Mono.just(response.bufferFactory().wrap(new ObjectMapper().writeValueAsString(responseModel).getBytes(StandardCharsets.UTF_8))));
@@ -97,14 +98,29 @@ public class ResponseMiddlewareFilter  implements GlobalFilter, Ordered {
                     });
         } else if (exchange.getRequest().getMethod() == HttpMethod.GET) {
             // 处理 GET 请求，使用 forwardGetRequest 方法
-            return docuSignWebClient.forwardGetRequest(targetUrl, String.class, headers, token)
+            return docuSignWebClient.forwardGetRequest(targetUrl, headers, token)
                     .flatMap(response -> {
-                        // 将响应返回给客户端
                         ServerHttpResponse responseToClient = exchange.getResponse();
                         responseToClient.setStatusCode(HttpStatus.OK);
-                        responseToClient.getHeaders().setContentType(MediaType.APPLICATION_JSON); // 设置内容类型
 
-                        DataBuffer bodyDataBuffer = responseToClient.bufferFactory().wrap(response.getBytes(StandardCharsets.UTF_8));
+                        DataBuffer bodyDataBuffer;
+                        if (response instanceof byte[]) {
+                            // 处理二进制类型（如PDF）
+                            responseToClient.getHeaders().setContentType(MediaType.APPLICATION_PDF);
+                            bodyDataBuffer = responseToClient.bufferFactory().wrap((byte[]) response);
+                        } else {
+                            // 处理JSON或其他对象
+                            responseToClient.getHeaders().setContentType(MediaType.APPLICATION_JSON);
+                            String jsonBody = null;
+                            try {
+                                jsonBody = new ObjectMapper().writeValueAsString(response);
+                                bodyDataBuffer = responseToClient.bufferFactory().wrap(jsonBody.getBytes(StandardCharsets.UTF_8));
+                            } catch (JsonProcessingException e) {
+                                String errorMessage = "{\"error\": \"JSON转换失败\", \"detail\": \"" + e.getMessage() + "\"}";
+                                bodyDataBuffer = responseToClient.bufferFactory().wrap(errorMessage.getBytes(StandardCharsets.UTF_8));
+                            }
+                        }
+
                         return responseToClient.writeWith(Mono.just(bodyDataBuffer));
                     })
                     .onErrorResume(error -> {

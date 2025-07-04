@@ -75,7 +75,7 @@ public class DocuSignWebClient {
     }
 
     // GET 请求转发方法
-    public <T> Mono<T> forwardGetRequest(String targetUrl, Class<T> responseType, HttpHeaders headers, String token) {
+    public <T> Mono<T> forwardGetRequest(String targetUrl, HttpHeaders headers, String token) {
         return docusignWebClient.get()
                 .uri(targetUrl) // 设置目标 URI
                 .headers(
@@ -85,17 +85,25 @@ public class DocuSignWebClient {
                                 values.forEach(value -> httpHeaders.add(name, value));
                             });
                             httpHeaders.add("Authorization", token); // 添加 Authorization 标头
-                            httpHeaders.add("format", "json"); // 添加其他自定义标头
-                            httpHeaders.add("Accept", "application/json"); // 设置接受的内容类型
+                            // httpHeaders.add("format", "json"); // 添加其他自定义标头
+                            //httpHeaders.add("Accept", "application/json"); // 设置接受的内容类型
                         }
                 ) // 添加请求头
-                .retrieve()
-                .onStatus(status -> !status.is2xxSuccessful(),
-                        response -> response.bodyToMono(String.class)
-                                .flatMap(error -> {
-                                    return Mono.error(new RuntimeException("请求转发失败: " + error));
-                                }))
-                .bodyToMono(responseType); // 返回指定类型的 Mono
+                .exchangeToMono(response -> {
+                    if (response.statusCode().is2xxSuccessful()) {
+                        // 类型动态匹配
+                        if (response.headers().contentType()
+                                .map(MediaType.APPLICATION_PDF::includes).orElse(false)) {
+                            return response.bodyToMono(byte[].class).map(body -> (T) body);
+                        } else {
+                            return response.bodyToMono(Object.class).map(body -> (T) body);
+                        }
+                    } else {
+                        // 直接传递异常到 Mono.error
+                        return response.createException()
+                                .flatMap(ex -> Mono.error(ex));
+                    }
+                });
     }
 
     public Mono<String> getOAuthToken() {
