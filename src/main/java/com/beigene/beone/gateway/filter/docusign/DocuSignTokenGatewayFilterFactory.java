@@ -15,6 +15,7 @@ import org.springframework.cloud.gateway.filter.GatewayFilter;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.cloud.gateway.filter.NettyWriteResponseFilter;
+import org.springframework.cloud.gateway.filter.factory.AbstractGatewayFilterFactory;
 import org.springframework.core.Ordered;
 import org.springframework.core.io.buffer.DataBuffer;
 import org.springframework.http.HttpStatus;
@@ -28,11 +29,11 @@ import java.nio.charset.StandardCharsets;
 
 @Slf4j
 @Component
-public class DocuSignTokenGatewayFilterFactory extends AbstractValidatorGatewayFilterFactory<DocuSignTokenProperties> {
+public class DocuSignTokenGatewayFilterFactory extends AbstractGatewayFilterFactory<DocuSignTokenProperties> {
     private final DocuSignWebClient docuSignWebClient;
 
-    public DocuSignTokenGatewayFilterFactory(DocuSignTokenProperties config, DocuSignWebClient docuSignWebClient) {
-        super(DocuSignTokenProperties.class, config);
+    public DocuSignTokenGatewayFilterFactory(DocuSignWebClient docuSignWebClient) {
+        super(DocuSignTokenProperties.class);
         this.docuSignWebClient = docuSignWebClient;
     }
 
@@ -40,9 +41,9 @@ public class DocuSignTokenGatewayFilterFactory extends AbstractValidatorGatewayF
     public GatewayFilter apply(DocuSignTokenProperties config) {
         return (exchange, chain) -> {
             String path = exchange.getRequest().getURI().getPath();
-            if (!path.startsWith("/out/")) {
+            /*if (!path.startsWith("/out/")) {
                 return chain.filter(exchange);
-            }
+            }*/
 
             return docuSignWebClient.getOAuthToken()
                     .flatMap(token -> {

@@ -35,6 +35,9 @@ spring:
         ignoreUrls:
           - /test/**
         applicationId: testid
+      docusign:
+        clientId: 93cd1db1-c031-4cbf-be23-896253bdefd7
+        userEmail: ed8288d-1dcd-42c9-a113-4d63cff74c60
 aad-authentication-properties:
   ignoreUrls:
     - /beone-management/login/**
