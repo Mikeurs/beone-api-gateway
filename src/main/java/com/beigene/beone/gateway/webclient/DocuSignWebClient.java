@@ -99,6 +99,7 @@ public class DocuSignWebClient {
                             return response.bodyToMono(Object.class).map(body -> (T) body);
                         }
                     } else {
+                        log.error("请求转发失败，状态码: {}", response.statusCode());
                         // 直接传递异常到 Mono.error
                         return response.createException()
                                 .flatMap(ex -> Mono.error(ex));

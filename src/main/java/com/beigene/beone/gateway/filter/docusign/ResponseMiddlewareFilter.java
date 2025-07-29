@@ -48,7 +48,7 @@ public class ResponseMiddlewareFilter  implements GlobalFilter, Ordered {
         // 构建目标 URL，提取 "/out/" 后的部分
         String targetPath = path.substring("/out".length()); // 获取 "/out/" 后面的路径
         String targetUrl = "https://demo.docusign.net" + targetPath; // 构建目标 API URL
-
+        log.info("##ResponseMiddlewareFilter## 转发请求到 DocuSign: {}", targetUrl);
         String token = (String) exchange.getAttribute("CustomAuthorization");
 
         HttpHeaders headers = exchange.getRequest().getHeaders();
@@ -81,10 +81,12 @@ public class ResponseMiddlewareFilter  implements GlobalFilter, Ordered {
                                         try {
                                             return response.writeWith(Mono.just(response.bufferFactory().wrap(new ObjectMapper().writeValueAsString(responseModel).getBytes(StandardCharsets.UTF_8))));
                                         } catch (JsonProcessingException e) {
+                                            log.error("JSON转换失败: {}", e.getMessage());
                                             throw new RuntimeException(e);
                                         }
                                     });
                         } catch (IOException e) {
+                            log.error("请求体解析失败: {}", e.getMessage());
                             return Mono.error(new RuntimeException("请求体解析失败: " + e.getMessage()));
                         }
                     })
@@ -118,6 +120,7 @@ public class ResponseMiddlewareFilter  implements GlobalFilter, Ordered {
                             } catch (JsonProcessingException e) {
                                 String errorMessage = "{\"error\": \"JSON转换失败\", \"detail\": \"" + e.getMessage() + "\"}";
                                 bodyDataBuffer = responseToClient.bufferFactory().wrap(errorMessage.getBytes(StandardCharsets.UTF_8));
+                                log.error("JSON转换失败: {}", e.getMessage());
                             }
                         }
 
