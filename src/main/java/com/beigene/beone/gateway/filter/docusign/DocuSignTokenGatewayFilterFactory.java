@@ -29,11 +29,11 @@ import java.nio.charset.StandardCharsets;
 
 @Slf4j
 @Component
-public class DocuSignTokenGatewayFilterFactory extends AbstractGatewayFilterFactory<DocuSignTokenProperties> {
+public class DocuSignTokenGatewayFilterFactory extends AbstractValidatorGatewayFilterFactory<DocuSignTokenProperties> {
     private final DocuSignWebClient docuSignWebClient;
 
-    public DocuSignTokenGatewayFilterFactory(DocuSignWebClient docuSignWebClient) {
-        super(DocuSignTokenProperties.class);
+    public DocuSignTokenGatewayFilterFactory(DocuSignTokenProperties config, DocuSignWebClient docuSignWebClient) {
+        super(DocuSignTokenProperties.class, config);
         this.docuSignWebClient = docuSignWebClient;
     }
 

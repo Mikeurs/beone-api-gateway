@@ -8,9 +8,10 @@ import org.springframework.context.annotation.Configuration;
 import java.util.Set;
 
 @Configuration
-@ConfigurationProperties(prefix = "spring.cloud.gateway.permission-validator")
+@ConfigurationProperties(prefix = "spring.cloud.gateway.docusign")
 @Data
-public class DocuSignTokenProperties {
-    private String clientId = "93cd1db1-c031-4cbf-be23-896253bdefd7";
-    private String userEmail = "ded8288d-1dcd-42c9-a113-4d63cff74c60";
+public class DocuSignTokenProperties implements AbstractValidatorProperties {
+    private Set<String> ignoreUrls;
+    private String clientId;
+    private String userEmail;
 }

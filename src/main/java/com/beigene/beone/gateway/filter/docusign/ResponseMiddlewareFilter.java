@@ -34,14 +34,14 @@ import java.util.Map;
 
 @Slf4j
 @Component
-public class ResponseMiddlewareFilter  implements GlobalFilter, Ordered {
-    @Autowired
+public class ResponseMiddlewareFilter  {//implements GlobalFilter, Ordered {
+    /*@Autowired
     private DocuSignWebClient docuSignWebClient;
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         String path = exchange.getRequest().getURI().getPath();
-        if (!path.startsWith("/out/")) {
+        if (true){//!path.startsWith("/out/")) {
             return chain.filter(exchange);
         }
 
@@ -159,7 +159,7 @@ public class ResponseMiddlewareFilter  implements GlobalFilter, Ordered {
      * 递归移除 JSON Node 中的 Null 字段
      * @param node
      */
-    private void removeNullFieldsRecursively(JsonNode node) {
+    /*private void removeNullFieldsRecursively(JsonNode node) {
         if (node.isObject()) {
             ObjectNode objectNode = (ObjectNode) node;
             Iterator<String> fieldNames = objectNode.fieldNames();
@@ -177,5 +177,5 @@ public class ResponseMiddlewareFilter  implements GlobalFilter, Ordered {
                 removeNullFieldsRecursively(arrayItem);
             }
         }
-    }
+    }*/
 }
