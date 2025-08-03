@@ -15,7 +15,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StreamUtils;
+import org.springframework.web.reactive.function.BodyInserters;
 import org.springframework.web.reactive.function.client.WebClient;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.io.*;
@@ -49,10 +51,10 @@ public class DocuSignWebClient {
     }
 
     // POST 请求转发方法
-    public <T> Mono<T> forwardRequest(String targetUrl, String requestBody, HttpHeaders headers, String token) {
+    public <T> Mono<T> forwardRequest(String targetUrl, String requestBody, HttpHeaders headers, String token, Flux<DataBuffer> bodyFlux) {
         return docusignWebClient.post()
                 .uri(targetUrl) // 设置目标 URI
-                .contentType(MediaType.APPLICATION_JSON) // 设置内容类型
+                //.contentType(MediaType.APPLICATION_JSON) // 设置内容类型
                 .headers(
                         httpHeaders -> {
                             // 复制所有请求头
@@ -60,11 +62,12 @@ public class DocuSignWebClient {
                                 values.forEach(value -> httpHeaders.add(name, value));
                             });
                             httpHeaders.add("Authorization", token); // 添加 Authorization 标头
-                            httpHeaders.add("format", "json"); // 添加其他自定义标头
-                            httpHeaders.add("Accept", "application/json"); // 设置接受的内容类型
+                            //httpHeaders.add("format", "json"); // 添加其他自定义标头
+                            // httpHeaders.add("Accept", "application/json"); // 设置接受的内容类型
                         }
                 )
-                .bodyValue(requestBody) // 发送请求体
+                .body(BodyInserters.fromDataBuffers(bodyFlux))
+                //.bodyValue(requestBody) // 发送请求体
                 .retrieve()
                 .onStatus(status -> !status.is2xxSuccessful(),
                         response -> response.bodyToMono(String.class)
