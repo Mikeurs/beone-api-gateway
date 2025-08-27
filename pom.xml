@@ -18,7 +18,7 @@
         <maven.compiler.target>17</maven.compiler.target>
         <maven.deploy.skip>true</maven.deploy.skip>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <beone-framework-constant.version>1.0.6-RELEASE</beone-framework-constant.version>
+        <beone-framework-constant.version>1.0.7-SNAPSHOT</beone-framework-constant.version>
     </properties>
 
     <dependencies>

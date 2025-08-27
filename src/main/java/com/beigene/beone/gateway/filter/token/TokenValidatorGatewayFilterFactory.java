@@ -5,6 +5,11 @@ import com.beigene.beone.framework.constant.model.User;
 import com.beigene.beone.gateway.constant.ResultCodeEnum;
 import com.beigene.beone.gateway.filter.AbstractValidatorGatewayFilterFactory;
 import com.beigene.beone.gateway.webclient.GroupResponse;
+import com.beigene.beone.gateway.webclient.UserResponse;
+import com.beigene.beone.gateway.service.CountryAccessService;
+import com.beigene.beone.gateway.service.CountryAccessService.CountryAccessResult;
+import com.beigene.beone.gateway.service.UserSpecService;
+import com.beigene.beone.gateway.model.OptimizedUser;
 import com.beigene.beone.gateway.filter.token.aad.AadAuthenticationProperties;
 import com.beigene.beone.gateway.filter.token.aad.UserPrincipal;
 import com.beigene.beone.gateway.filter.token.aad.UserPrincipalManager;
@@ -31,8 +36,13 @@ public class TokenValidatorGatewayFilterFactory extends AbstractValidatorGateway
     @Autowired
     private UserPrincipalManager principalManager;
 
-    private BeOneManagementWebClient beOneManagementWebClient;
+    @Autowired
+    private CountryAccessService countryAccessService;
 
+    @Autowired
+    private UserSpecService userSpecService;
+
+    private final BeOneManagementWebClient beOneManagementWebClient;
 
     public TokenValidatorGatewayFilterFactory(AadAuthenticationProperties config, BeOneManagementWebClient beOneManagementWebClient) {
         super(AadAuthenticationProperties.class, config);
@@ -87,13 +97,49 @@ public class TokenValidatorGatewayFilterFactory extends AbstractValidatorGateway
                                 }
                             }
 
-                            ServerHttpRequest request = exchange.getRequest().mutate()
-                                    .headers(httpHeaders -> httpHeaders.add(com.beigene.beone.framework.constant.model.Constants.HEADER_USER, JsonUtil.serialize(user))).build();
-                            Map<String, Object> attributes = new HashMap<>(userPrincipal.getClaims());
-                            attributes.put(com.beigene.beone.framework.constant.model.Constants.HEADER_USER, user);
-                            putBeOneVariables(exchange, attributes);
-                            log.info("##TokenValidatorGatewayFilterFactory## token is valid, go next.");
-                            return chain.filter(exchange.mutate().request(request).build());
+                            return beOneManagementWebClient.userAsync(JsonUtil.serialize(user))
+                                    .flatMap(userApiResult -> {
+                                        UserResponse userResponse = null;
+                                        CountryAccessResult accessResult = null;
+
+                                        if (userApiResult.getCode().equalsIgnoreCase(ApiResult.OK)) {
+                                            userResponse = userApiResult.getData();
+                                            if (userResponse != null) {
+                                                // 设置邮箱信息（使用 setMail 方法）
+                                                user.setMail(userResponse.getMail());
+
+                                                // 使用新的国家访问控制服务
+                                                String usageLocation = userResponse.getUsageLocation();
+                                                accessResult = countryAccessService.calculateCountryAccess(usageLocation);
+                                            }
+                                        }
+
+                                        // 保存引用以供后续使用
+                                        final UserResponse finalUserResponse = userResponse;
+                                        final CountryAccessResult finalAccessResult = accessResult == null ? CountryAccessResult.EMPTY : accessResult;
+
+                                        ServerHttpRequest request = exchange.getRequest().mutate()
+                                                .headers(httpHeaders -> {
+                                                    // 向后兼容：保持原���的HEADER_USER
+                                                    httpHeaders.add(com.beigene.beone.framework.constant.model.Constants.HEADER_USER, JsonUtil.serialize(user));
+
+                                                    // 新的下游传输：创建OptimizedUser并编码为Base64放在X-User-Spec中
+                                                    OptimizedUser optimizedUser = createOptimizedUser(user, finalUserResponse, finalAccessResult);
+                                                    String encodedUserSpec = userSpecService.encodeUserSpec(optimizedUser);
+
+                                                    if (userSpecService.validateHeaderSize(encodedUserSpec)) {
+                                                        httpHeaders.add("X-User-Spec", encodedUserSpec);
+                                                        log.debug("Added X-User-Spec header with {} characters", encodedUserSpec.length());
+                                                    } else {
+                                                        log.warn("X-User-Spec header too large, skipping");
+                                                    }
+                                                }).build();
+                                        Map<String, Object> attributes = new HashMap<>(userPrincipal.getClaims());
+                                        attributes.put(com.beigene.beone.framework.constant.model.Constants.HEADER_USER, user);
+                                        putBeOneVariables(exchange, attributes);
+                                        log.info("##TokenValidatorGatewayFilterFactory## token is valid, go next.");
+                                        return chain.filter(exchange.mutate().request(request).build());
+                                    });
                         });
             } catch (BadJWTException ex) {
                 log.error("##TokenValidatorGatewayFilterFactory## token BadJWTException, token={}, targetUriPath= {}", aadIssuedBearerToken, targetUriPath, ex);
@@ -106,6 +152,27 @@ public class TokenValidatorGatewayFilterFactory extends AbstractValidatorGateway
         };
     }
 
+    /**
+     * 创建用于下游传输的OptimizedUser对象
+     */
+    private OptimizedUser createOptimizedUser(User user, UserResponse userResponse, CountryAccessResult accessResult) {
+        OptimizedUser.OptimizedUserBuilder builder = OptimizedUser.builder()
+                .userId(user.getUserId())
+                .displayName(user.getDisplayName())
+                .mail(user.getMail())
+                .groupIds(user.getGroupIds());
 
+        if (userResponse != null){
+            builder.userCountry(userResponse.getUsageLocation())
+                    .displayName(userResponse.getDisplayName())
+                    .mail(userResponse.getMail());
+        }
+
+        builder.accessMode(accessResult.getAccessMode().name().toLowerCase())
+                .countries(accessResult.getCountries());
+
+
+        return builder.build();
+    }
 
 }
