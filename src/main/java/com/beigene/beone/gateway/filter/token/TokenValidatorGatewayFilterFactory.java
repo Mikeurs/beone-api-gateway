@@ -105,7 +105,7 @@ public class TokenValidatorGatewayFilterFactory extends AbstractValidatorGateway
                                         if (userApiResult.getCode().equalsIgnoreCase(ApiResult.OK)) {
                                             userResponse = userApiResult.getData();
                                             if (userResponse != null) {
-                                                log.debug("response from user api: {}", JsonUtil.serialize(userResponse));
+                                                log.debug("response from user api: {}", userResponse);
                                                 // 设置邮箱信息（使用 setMail 方法）
                                                 user.setMail(userResponse.getMail());
 
