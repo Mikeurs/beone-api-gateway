@@ -332,9 +332,9 @@ public class CountryAccessService {
      * @param usageLocation 用户所在的 ��家代��（ISO 3166 标准）
      * @return CountryAccessResult 包含访问模式和计算出的国家列表
      */
-    public CountryAccessResult calculateCountryAccess(String usageLocation) {
+    public CountryAccessResult calculateCountryAccess(String userId, String usageLocation) {
         if (!StringUtils.hasText(usageLocation)) {
-            log.warn("UsageLocation is empty, returning empty access");
+            log.warn("User {} UsageLocation is empty, returning empty access", userId);
             return new CountryAccessResult(AccessMode.EMPTY, new HashSet<>());
         }
 

@@ -69,3 +69,13 @@ gateway:
       data-id: gateway-routes  #动态路由, DEV环境下会被k8s配置文件覆盖
       group: BEONE_GROUP
       namespace: beone
+
+# Logging configuration for debug level
+logging:
+  level:
+    root: INFO
+    com.beigene.beone: DEBUG
+  file:
+    name: logs/app.log
+    max-size: 100MB
+    max-history: 30
