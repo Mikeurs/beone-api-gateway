@@ -111,7 +111,7 @@ public class TokenValidatorGatewayFilterFactory extends AbstractValidatorGateway
 
                                                 // 使用新的国家访问控制服务
                                                 String usageLocation = userResponse.getUsageLocation();
-                                                accessResult = countryAccessService.calculateCountryAccess(userResponse.getUserId(), usageLocation);
+                                                accessResult = countryAccessService.calculateCountryAccess(userResponse);
                                             }
                                         }
 

@@ -71,3 +71,4 @@ public class OptimizedUser {
     @JsonProperty("properties")
     private java.util.Map<String, Object> properties;
 }
+

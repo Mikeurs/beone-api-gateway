@@ -24,6 +24,7 @@ public class UserResponse {
     private String usageLocation;
     private YesNoEnum adminFlag = YesNoEnum.N;
     private YesNoEnum enableFlag;
+    private YesNoEnum exemptFlag = YesNoEnum.N;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
     private String createUser;

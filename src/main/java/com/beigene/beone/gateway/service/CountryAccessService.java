@@ -1,6 +1,8 @@
 package com.beigene.beone.gateway.service;
 
 import com.beigene.beone.gateway.config.CountryAllowedConfigProperties;
+import com.beigene.beone.gateway.webclient.UserResponse;
+import com.beigene.beone.gateway.webclient.YesNoEnum;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,13 +28,13 @@ public class CountryAccessService {
 
     // ISO 3166-1 alpha-2 标准国家代码完整列表
     private static final List<String> ALL_COUNTRIES = Arrays.asList(
-        // A - 以A开头的国家和地区
+        // A - 以A��头的国家和地区
         "AD", // 安道尔 (Andorra)
         "AE", // 阿拉伯联合酋长国 (United Arab Emirates)
         "AF", // 阿富汗 (Afghanistan)
         "AG", // 安提瓜和巴布达 (Antigua and Barbuda)
         "AI", // 安圭拉 (Anguilla)
-        "AL", // 阿尔巴尼亚 (Albania)
+        "AL", // 阿尔巴��亚 (Albania)
         "AM", // 亚美尼亚 (Armenia)
         "AO", // 安哥拉 (Angola)
         "AQ", // 南极洲 (Antarctica)
@@ -90,7 +92,7 @@ public class CountryAccessService {
 
         // D - 以D开头的国家和地区
         "DE", // 德国 (Germany)
-        "DJ", // 吉布提 (Djibouti)
+        "DJ", // 吉��提 (Djibouti)
         "DK", // 丹麦 (Denmark)
         "DM", // 多米尼克 (Dominica)
         "DO", // 多米尼加共和国 (Dominican Republic)
@@ -197,7 +199,7 @@ public class CountryAccessService {
         "MK", // 北马其顿 (North Macedonia)
         "ML", // 马里 (Mali)
         "MM", // 缅甸 (Myanmar)
-        "MN", // 蒙古 (Mongolia)
+        "MN", // ���古 (Mongolia)
         "MO", // 澳门 (Macao)
         "MP", // 北马里亚纳群岛 (Northern Mariana Islands)
         "MQ", // 马提尼克 (Martinique)
@@ -306,7 +308,7 @@ public class CountryAccessService {
         "VA", // 梵蒂冈 (Vatican City)
         "VC", // 圣文森特和格林纳丁斯 (Saint Vincent and the Grenadines)
         "VE", // 委内瑞拉 (Venezuela)
-        "VG", // 英属维尔京群岛 (Virgin Islands, British)
+        "VG", // ���属维尔京群岛 (Virgin Islands, British)
         "VI", // 美属维尔京群岛 (Virgin Islands, U.S.)
         "VN", // 越南 (Vietnam)
         "VU", // 瓦努阿图 (Vanuatu)
@@ -319,7 +321,7 @@ public class CountryAccessService {
         "YE", // 也门 (Yemen)
         "YT", // 马约特 (Mayotte)
 
-        // Z - 以Z开头的国家和地区
+        // Z - 以Z开头的��家和地区
         "ZA", // 南非 (South Africa)
         "ZM", // 赞比亚 (Zambia)
         "ZW"  // 津巴布韦 (Zimbabwe)
@@ -329,10 +331,20 @@ public class CountryAccessService {
      * 根据用户所在国家（UsageLocation）计算国家访问权限
      * 重构后的逻辑：先确定访问模式，再根据模式计算国家列表
      *
-     * @param usageLocation 用户所在的 ��家代��（ISO 3166 标准）
+     * @param userResponse 用户响应对象，包含用户ID、所在国家和豁免标志
      * @return CountryAccessResult 包含访问模式和计算出的国家列表
      */
-    public CountryAccessResult calculateCountryAccess(String userId, String usageLocation) {
+    public CountryAccessResult calculateCountryAccess(UserResponse userResponse) {
+        String userId = userResponse.getUserId();
+        String usageLocation = userResponse.getUsageLocation();
+        YesNoEnum exemptFlag = userResponse.getExemptFlag();
+
+        // 检查用户豁免标志
+        if (exemptFlag == YesNoEnum.Y) {
+            log.info("User {} has exempt flag set to Y, granting access to all countries", userId);
+            return new CountryAccessResult(AccessMode.RESTRICTED, new HashSet<>());
+        }
+
         if (!StringUtils.hasText(usageLocation)) {
             log.warn("User {} UsageLocation is empty, returning empty access", userId);
             return new CountryAccessResult(AccessMode.EMPTY, new HashSet<>());
@@ -363,7 +375,7 @@ public class CountryAccessService {
         String defaultMode = countryConfig.getDefaultMode();
 
         if (restrictedCountries.isEmpty()) {
-            // 没有特定限制时，使用配置的默认模式
+            // 没有特定限制时，使用配置的默认模��
             return parseAccessMode(defaultMode);
         }
 
@@ -412,7 +424,7 @@ public class CountryAccessService {
         Set<String> allowedCountries = new HashSet<>(ALL_COUNTRIES);
         allowedCountries.removeAll(restrictedCountries);
 
-        // 确保用户可以访问自己的国家（除非明确在限制列表中）
+        // 确保用户可以访问自己的国家（除��明确在限制列表中）
         if (!restrictedCountries.contains(userCountry)) {
             allowedCountries.add(userCountry);
         }
@@ -449,7 +461,7 @@ public class CountryAccessService {
 
     /**
      * 国家访问结果
-     * 重构后的结果类：使用中性的字段名，含义由accessMode决定
+     * 重构后的结果类：使用中性的字段��，含义由accessMode决定
      */
     @Getter
     @RequiredArgsConstructor
