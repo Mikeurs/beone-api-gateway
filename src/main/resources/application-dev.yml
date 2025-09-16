@@ -2,6 +2,19 @@ server:
   port: 80
 beone:
   gateway:
+    allowed-countries:
+      # Default access mode: restricted, allowed, none, user_only, empty
+      default-mode: user_only
+      # Country access restrictions
+      # Key: source country code, Value: list of restricted countries
+      restrictions:
+        CN: # China cannot access US data
+          - US
+        # Add more restrictions as needed
+        # Example:
+        # RU: # Russia restrictions (example)
+        #   - US
+        #   - GB
     authorization:
       ignoreUrls:
         - /beone-management/login/**
@@ -56,3 +69,13 @@ gateway:
       data-id: gateway-routes  #动态路由, DEV环境下会被k8s配置文件覆盖
       group: BEONE_GROUP
       namespace: beone
+
+# Logging configuration for debug level
+logging:
+  level:
+    root: INFO
+    com.beigene.beone: DEBUG
+  file:
+    name: logs/app.log
+    max-size: 100MB
+    max-history: 30

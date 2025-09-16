@@ -42,4 +42,12 @@ public class BeOneManagementWebClient {
                 .retrieve()
                 .bodyToMono(new org.springframework.core.ParameterizedTypeReference<ApiResult<List<GroupResponse>>>() {});
     }
+
+    public Mono<ApiResult<UserResponse>> userAsync(String user) {
+        return webClient.post()
+                .uri("/me/info")
+                .header(Constants.HEADER_USER, user)
+                .retrieve()
+                .bodyToMono(new org.springframework.core.ParameterizedTypeReference<ApiResult<UserResponse>>() {});
+    }
 }
