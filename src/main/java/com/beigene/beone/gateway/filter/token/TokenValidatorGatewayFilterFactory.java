@@ -106,9 +106,6 @@ public class TokenValidatorGatewayFilterFactory extends AbstractValidatorGateway
                                             userResponse = userApiResult.getData();
                                             if (userResponse != null) {
                                                 log.debug("response from user api: {}", userResponse);
-                                                // 设置邮箱信息（使用 setMail 方法）
-                                                user.setMail(userResponse.getMail());
-
                                                 // 使用新的国家访问控制服务
                                                 String usageLocation = userResponse.getUsageLocation();
                                                 accessResult = countryAccessService.calculateCountryAccess(userResponse);
