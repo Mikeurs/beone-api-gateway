@@ -41,7 +41,7 @@ spring:
     gateway:
       discovery:
         locator:
-          enabled: true
+          enabled: false
       default-filters:
         - name: TokenValidator
       permission-validator:
