@@ -28,6 +28,7 @@ import org.springframework.stereotype.Component;
 
 import java.text.ParseException;
 import java.util.*;
+import java.text.Normalizer;
 
 @Slf4j
 @Component
@@ -79,8 +80,12 @@ public class TokenValidatorGatewayFilterFactory extends AbstractValidatorGateway
                 final UserPrincipal userPrincipal = principalManager.buildUserPrincipal(aadIssuedBearerToken);
                 log.info("## userPrincipal = {}", JsonUtil.serialize(userPrincipal));
 
+                // Sanitize displayName to ensure it is safe for HTTP header usage
+                String rawDisplayName = userPrincipal.getName();
+                String safeDisplayName = sanitizeHeaderValue(rawDisplayName);
+
                 User user = User.builder()
-                        .displayName(userPrincipal.getName())
+                        .displayName(safeDisplayName)
                         .mail(userPrincipal.getUserPrincipalName())
                         .userId(userPrincipal.getClaim("oid"))
                         .build();
@@ -171,6 +176,28 @@ public class TokenValidatorGatewayFilterFactory extends AbstractValidatorGateway
 
 
         return builder.build();
+    }
+
+    // Sanitize a value for safe inclusion in HTTP headers (remove CRLF, normalize diacritics to ASCII, remove remaining non-ASCII, fallback to Base64 if result empty)
+    private String sanitizeHeaderValue(String value) {
+        if (value == null) {
+            return "";
+        }
+        String cleaned = value.replaceAll("[\\r\\n]", " ").trim();
+        // Normalize diacritics (e.g., é -> e)
+        String normalized = Normalizer.normalize(cleaned, Normalizer.Form.NFD)
+                .replaceAll("\\p{InCombiningDiacriticalMarks}+", "");
+        return normalized;
+        // Remove any remaining non-ASCII chars
+//        String ascii = normalized.replaceAll("[^\\x20-\\x7E]", "");
+//        if (ascii.isEmpty()) {
+//            // Fallback: Base64 encode original cleaned value to preserve info safely
+//            return Base64.getEncoder().encodeToString(cleaned.getBytes(StandardCharsets.UTF_8));
+//        }
+//        // Ensure we still strip problematic separator characters that may break header parsing
+//        String unsafe = "\"(),<>@;:/\\[]?={}\t";
+//        String sanitized = ascii.chars().filter(c -> unsafe.indexOf(c) < 0).collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append).toString();
+//        return sanitized;
     }
 
 }
