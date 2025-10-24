@@ -1,5 +1,5 @@
 server:
-  port: 9010
+  port: 80
 beone:
   gateway:
     authorization:
@@ -40,6 +40,7 @@ aad-authentication-properties:
     - /beone-management/login/**
     - /api1/bionexus/transaction/**
     - /api/bionexus/transaction/**
+    - /**
   tenantId: 7dbc552d-50d7-4396-aeb9-04d0d393261b
   clientId: 244a9262-04ff-4f5b-8958-2eeb0cedb928
   objectId: bec01019-8b03-4fbf-b2f3-5d3902690407
@@ -53,6 +54,6 @@ aad-authentication-properties:
 gateway:
   routes:
     config:
-      data-id: gateway-routes  #动态路由
+      data-id: gateway-routes-1  #动态路由
       group: BEONE_GROUP
       namespace: beone
