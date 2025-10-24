@@ -38,10 +38,10 @@ public class FlatResourcePermissionCache {
     }
 
     // 备用构造（测试用）
-    FlatResourcePermissionCache(int ttlSeconds, int maxEntries) {
-        this.ttlSeconds = ttlSeconds;
-        this.maxEntries = maxEntries;
-    }
+//    FlatResourcePermissionCache(int ttlSeconds, int maxEntries) {
+//        this.ttlSeconds = ttlSeconds;
+//        this.maxEntries = maxEntries;
+//    }
 
     /**
      * Get cached resources if not expired; apply sliding expiration if accessed late in window.
