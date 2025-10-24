@@ -118,7 +118,15 @@ public class DocuSignTokenGatewayFilterFactory extends AbstractValidatorGatewayF
                 .filter(entry -> !entry.getKey().equalsIgnoreCase("authorization"))
                 .forEach(entry -> headers.addAll(entry.getKey(), entry.getValue()));*/
 
-        return exchange.getRequest().getBody()
+        return docuSignWebClient.forwardRequest(
+                targetUrl,
+                "",
+                headers,
+                token,
+                exchange.getRequest().getBody()
+        ).flatMap(response -> buildResponse(exchange, response))
+        .onErrorResume(e -> handleError(exchange, e));
+        /*return exchange.getRequest().getBody()
                 .collectList()
                 .flatMap(dataBuffers -> {
                     // 拼接请求体
@@ -138,7 +146,7 @@ public class DocuSignTokenGatewayFilterFactory extends AbstractValidatorGatewayF
                             exchange.getRequest().getBody()
                     ).flatMap(response -> buildResponse(exchange, response));
                 })
-                .onErrorResume(e -> handleError(exchange, e));
+                .onErrorResume(e -> handleError(exchange, e));*/
     }
 
     private Mono<Void> handleGetRequest(ServerWebExchange exchange, String targetUrl, String token, HttpHeaders headers) {
