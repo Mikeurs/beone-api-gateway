@@ -35,6 +35,21 @@ public class BeOneManagementWebClient {
                 });
     }
 
+    public Mono<ApiResult<List<ResourceResponse>>> getActionsFlat(String applicationId, String userJson) {
+        return webClient.post()
+                .uri("/me/{applicationId}/actions/flat", applicationId)
+                .bodyValue(userJson)
+                .retrieve()
+                .onStatus(httpStatus -> httpStatus.is4xxClientError() || httpStatus.is5xxServerError(),
+                        clientResponse -> Mono.error(new RuntimeException("HTTP error: " + clientResponse.statusCode())))
+                .bodyToMono(new ParameterizedTypeReference<ApiResult<List<ResourceResponse>>>() {})
+                .onErrorResume(UnsupportedMediaTypeException.class, ex -> {
+                    //log.error("Unsupported media type: {}", ex.getMessage());
+                    // 可以在这里进行错误处理或转换
+                    return Mono.just(new ApiResult<>()); // 返回默认或空的结果
+                });
+    }
+
     public Mono<ApiResult<List<GroupResponse>>> groupsAsync(String user) {
         return webClient.post()
                 .uri("/me/groups")

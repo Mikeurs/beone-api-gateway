@@ -16,4 +16,8 @@ import java.util.Set;
 public class PermissionValidatorProperties implements AbstractValidatorProperties {
     private Set<String> ignoreUrls;
     private String applicationId;
+    // 缓存TTL秒（滑动过期），默认60秒
+    private int flatCacheTtlSeconds = 60;
+    // 最大缓存条目数（按 用���+应用 维度）
+    private int flatCacheMaxEntries = 1000;
 }
