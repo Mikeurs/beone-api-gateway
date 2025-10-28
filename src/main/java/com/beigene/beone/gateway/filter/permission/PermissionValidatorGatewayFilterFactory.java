@@ -39,7 +39,7 @@ public class PermissionValidatorGatewayFilterFactory extends AbstractValidatorGa
             String requestURI = pathContainer.subPath(2).value();
             String applicationId = config.getApplicationId();
             User user = (User) getBeOneVariable(exchange, Constants.HEADER_USER);
-
+            log.info("##PermissionValidatorGatewayFilterFactory## checking permission for user: {}, applicationId: {}, uri: {}", user.getUserId(), applicationId, requestURI);
             return beOneManagementWebClient.getPermissions(applicationId, JsonUtil.serialize(user))
                     .flatMap(permissionResult -> {
                         if ("OK".equalsIgnoreCase(permissionResult.getMessage()) || "000000".equalsIgnoreCase(permissionResult.getCode())) {
@@ -66,7 +66,7 @@ public class PermissionValidatorGatewayFilterFactory extends AbstractValidatorGa
             return false;
         }
         for (ResourceResponse resourceResponse : resourceResponses) {
-            if (uri.matches(PathContainer.parsePath(resourceResponse.getResourceUrl(), PathContainer.Options.HTTP_PATH))) {
+            if (resourceResponse.getResourceUrl()!=null && uri.matches(PathContainer.parsePath(resourceResponse.getResourceUrl(), PathContainer.Options.HTTP_PATH))) {
                 return true;
             }
             return checkPermission(uri, resourceResponse.getChildren());
