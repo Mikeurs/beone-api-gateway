@@ -44,7 +44,7 @@ public class PermissionValidatorGatewayFilterFactory extends AbstractValidatorGa
                     .flatMap(permissionResult -> {
                         if ("OK".equalsIgnoreCase(permissionResult.getMessage()) || "000000".equalsIgnoreCase(permissionResult.getCode())) {
                             PathPatternParser parser = PathPatternParser.defaultInstance;
-                            PathPattern parse = parser.parse(requestURI);
+                            PathPattern parse = parser.parse(targetUriPath);
                             if (checkPermission(parse, permissionResult.getData())) {
                                 log.info("##PermissionValidatorGatewayFilterFactory## permission check pass, uri = {}", targetUriPath);
                                 return chain.filter(exchange);
@@ -61,17 +61,33 @@ public class PermissionValidatorGatewayFilterFactory extends AbstractValidatorGa
         };
     }
 
-    private boolean checkPermission(PathPattern uri, List<ResourceResponse> resourceResponses) {
+    private boolean checkPermission(PathPattern targetPattern, List<ResourceResponse> resourceResponses) {
+        // Check for null or empty resource responses upfront
         if (resourceResponses == null || resourceResponses.isEmpty()) {
             return false;
         }
+
+        // Iterate over the list of resource responses
         for (ResourceResponse resourceResponse : resourceResponses) {
-            if (resourceResponse.getResourceUrl()!=null && uri.matches(PathContainer.parsePath(resourceResponse.getResourceUrl(), PathContainer.Options.HTTP_PATH))) {
-                return true;
+            // Check if resourceUrl is not null and matches the URI
+            if (resourceResponse.getResourceUrl() != null) {
+                PathPattern resourcePathPattern = PathPatternParser.defaultInstance.parse(resourceResponse.getResourceUrl());
+
+                // Match the path pattern
+                if (resourcePathPattern.matches(PathContainer.parsePath(targetPattern.getPatternString(), PathContainer.Options.HTTP_PATH))) {
+                    return true; // If a resource matches, return true
+                }
             }
-            return checkPermission(uri, resourceResponse.getChildren());
+
+            // Recursively check in children resources
+            if (resourceResponse.getChildren() != null && !resourceResponse.getChildren().isEmpty()) {
+                // Recursively check permissions on children
+                if (checkPermission(targetPattern, resourceResponse.getChildren())) {
+                    return true; // If any child matches, return true
+                }
+            }
         }
-        return false;
+        return false; // No matches found
     }
 
 }

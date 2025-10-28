@@ -1,0 +1,513 @@
+[
+  {
+    "predicates": [
+      {
+        "args": {
+          "pattern": "/api/beone-management/**"
+        },
+        "name": "Path"
+      }
+    ],
+    "id": "beone-management",
+    "filters": [
+      {
+        "args": {
+          "parts": 2
+        },
+        "name": "StripPrefix"
+      }
+    ],
+    "uri": "http://service-beone-management",
+    "order": 1
+  },
+  {
+    "predicates": [
+      {
+        "args": {
+          "pattern": "/api/rbqm/**"
+        },
+        "name": "Path"
+      }
+    ],
+    "id": "beone-rbqm",
+    "filters": [
+      {
+        "args": {
+          "parts": 2
+        },
+        "name": "StripPrefix"
+      }
+    ],
+    "uri": "http://service-ram-api",
+    "order": 2
+  },
+  {
+    "predicates": [
+      {
+        "args": {
+          "pattern": "/api/pdf-service/**"
+        },
+        "name": "Path"
+      }
+    ],
+    "id": "beone-pdf",
+    "filters": [
+      {
+        "args": {
+          "parts": 2
+        },
+        "name": "StripPrefix"
+      }
+    ],
+    "uri": "http://service-beone-pdf-service",
+    "order": 3
+  },
+  {
+    "predicates": [
+      {
+        "args": {
+          "pattern": "/api/study-builder/**"
+        },
+        "name": "Path"
+      }
+    ],
+    "id": "study-builder-api",
+    "filters": [
+      {
+        "args": {
+          "parts": 2
+        },
+        "name": "StripPrefix"
+      }
+    ],
+    "uri": "http://study-builder-api:8000",
+    "order": 4
+  },
+  {
+    "predicates": [
+      {
+        "args": {
+          "pattern": "/api/feasibility/**"
+        },
+        "name": "Path"
+      }
+    ],
+    "id": "feasibility-api",
+    "filters": [
+      {
+        "args": {
+          "parts": 2
+        },
+        "name": "StripPrefix"
+      }
+    ],
+    "uri": "http://service-feasibility-api:80",
+    "order": 5
+  },
+  {
+    "predicates": [
+      {
+        "args": {
+          "pattern": "/api/bioflow/**"
+        },
+        "name": "Path"
+      }
+    ],
+    "id": "beone-bioflow-api",
+    "filters": [
+      {
+        "args": {
+          "parts": 2
+        },
+        "name": "StripPrefix"
+      }
+    ],
+    "uri": "http://service-bioflow-api:80",
+    "order": 6
+  },
+  {
+    "predicates": [
+      {
+        "args": {
+          "pattern": "/api/bionexus/**"
+        },
+        "name": "Path"
+      }
+    ],
+    "id": "beone-bionexus-server",
+    "filters": [
+      {
+        "args": {
+          "parts": 2
+        },
+        "name": "StripPrefix"
+      }
+    ],
+    "uri": "lb://beone-bionexus-server",
+    "order": 7
+  },
+  {
+    "predicates": [
+      {
+        "args": {
+          "pattern": "/api/pb-addin/**"
+        },
+        "name": "Path"
+      }
+    ],
+    "id": "beone-pb-addin-server-api",
+    "filters": [
+      {
+        "args": {
+          "parts": 2
+        },
+        "name": "StripPrefix"
+      }
+    ],
+    "uri": "lb://beone-protocolbuilder-server",
+    "order": 15
+  },
+  {
+    "predicates": [
+      {
+        "args": {
+          "pattern": "/api/protocol-builder/**"
+        },
+        "name": "Path"
+      }
+    ],
+    "id": "beone-protocol-builder-server-api",
+    "filters": [
+      {
+        "args": {
+          "parts": 2
+        },
+        "name": "StripPrefix"
+      }
+    ],
+    "uri": "http://protocol-builder-api:8000",
+    "order": 16
+  },
+  {
+    "predicates": [
+      {
+        "args": {
+          "pattern": "/api/rbqm-assistant/**"
+        },
+        "name": "Path"
+      }
+    ],
+    "id": "beone-rbqm-assistant-api",
+    "filters": [
+      {
+        "args": {
+          "parts": 2
+        },
+        "name": "StripPrefix"
+      }
+    ],
+    "uri": "http://service-ram-assistant-api:80",
+    "order": 17
+  },
+  {
+    "predicates": [
+      {
+        "args": {
+          "pattern": "/api/belingo/**"
+        },
+        "name": "Path"
+      }
+    ],
+    "id": "beone-belingo-server",
+    "filters": [
+      {
+        "args": {
+          "parts": 2
+        },
+        "name": "StripPrefix"
+      }
+    ],
+    "uri": "http://service-belingo-server",
+    "order": 18
+  },
+  {
+    "predicates": [
+      {
+        "args": {
+          "pattern": "/api/biolingo/**"
+        },
+        "name": "Path"
+      }
+    ],
+    "id": "beone-belingo-api",
+    "filters": [
+      {
+        "args": {
+          "parts": 2
+        },
+        "name": "StripPrefix"
+      },
+      {
+        "args": {
+          "name": "Authorization",
+          "value": "Bearer dapi87e85893d0363f45833b36b371e27a9f-3"
+        },
+        "name": "SetRequestHeader"
+      }
+    ],
+    "uri": "https://adb-2678440713379013.13.azuredatabricks.net",
+    "order": 19
+  },
+  {
+    "predicates": [
+      {
+        "args": {
+          "pattern": "/api/data4action/**"
+        },
+        "name": "Path"
+      }
+    ],
+    "id": "beone-data4action-server",
+    "filters": [
+      {
+        "args": {
+          "parts": 2
+        },
+        "name": "StripPrefix"
+      }
+    ],
+    "uri": "lb://beone-data4action-server",
+    "order": 20
+  },
+  {
+    "predicates": [
+      {
+        "args": {
+          "pattern": "/api/study-builder-ai/**"
+        },
+        "name": "Path"
+      }
+    ],
+    "id": "beone-protocol-copilot-api",
+    "filters": [
+      {
+        "args": {
+          "parts": 2
+        },
+        "name": "StripPrefix"
+      }
+    ],
+    "uri": "http://service-protocol-copilot-api:80",
+    "order": 21
+  },
+  {
+    "predicates": [
+      {
+        "args": {
+          "pattern": "/api/tmfalcon/**"
+        },
+        "name": "Path"
+      }
+    ],
+    "id": "beone-tmfalcon",
+    "filters": [
+      {
+        "args": {
+          "parts": 2
+        },
+        "name": "StripPrefix"
+      }
+    ],
+    "uri": "http://service-tmfalcon:80",
+    "order": 22
+  },
+  {
+    "predicates": [
+      {
+        "args": {
+          "pattern": "/api/aimta/**"
+        },
+        "name": "Path"
+      }
+    ],
+    "id": "beone-aimta-server",
+    "filters": [
+      {
+        "args": {
+          "parts": 2
+        },
+        "name": "StripPrefix"
+      }
+    ],
+    "uri": "http://service-aimta-server:80",
+    "order": 23
+  },
+  {
+    "predicates": [
+      {
+        "args": {
+          "pattern": "/api/mps/**"
+        },
+        "name": "Path"
+      }
+    ],
+    "id": "beone-mps",
+    "filters": [
+      {
+        "args": {
+          "parts": 2
+        },
+        "name": "StripPrefix"
+      }
+    ],
+    "uri": "http://service-beone-mps-server",
+    "order": 24
+  },
+  {
+    "predicates": [
+      {
+        "args": {
+          "pattern": "/api/bioflow-gxp/**"
+        },
+        "name": "Path"
+      }
+    ],
+    "id": "beone-bioflow-api-gxp",
+    "filters": [
+      {
+        "args": {
+          "parts": 2
+        },
+        "name": "StripPrefix"
+      }
+    ],
+    "uri": "http://service-bioflow-api-gxp:80",
+    "order": 25
+  },
+  {
+    "predicates": [
+      {
+        "args": {
+          "pattern": "/api/studycore/**"
+        },
+        "name": "Path"
+      }
+    ],
+    "id": "beone-studycore-api",
+    "filters": [
+      {
+        "args": {
+          "parts": 2
+        },
+        "name": "StripPrefix"
+      }
+    ],
+    "uri": "http://service-studycore-server:80",
+    "order": 26
+  },
+  {
+    "predicates": [
+      {
+        "args": {
+          "pattern": "/out/**"
+        },
+        "name": "Path"
+      }
+    ],
+    "id": "beone-outbound-gateway-server",
+    "filters": [
+      {
+        "args": {
+          "parts": 2
+        },
+        "name": "StripPrefix"
+      }
+    ],
+    "uri": "lb://null",
+    "order": 27
+  },
+  {
+    "predicates": [
+      {
+        "args": {
+          "pattern": "/api/study-builder-ai-deep-research/**"
+        },
+        "name": "Path"
+      }
+    ],
+    "id": "beone-protocol-copilot-deep-research",
+    "filters": [
+      {
+        "args": {
+          "parts": 2
+        },
+        "name": "StripPrefix"
+      }
+    ],
+    "uri": "http://service-protocol-copilot-deep-research:80",
+    "order": 28
+  },
+  {
+    "predicates": [
+      {
+        "args": {
+          "pattern": "/api/safetyai/**"
+        },
+        "name": "Path"
+      }
+    ],
+    "id": "beone-safetyai-api",
+    "filters": [
+      {
+        "args": {
+          "parts": 2
+        },
+        "name": "StripPrefix"
+      }
+    ],
+    "uri": "http://service-safetyai-server:80",
+    "order": 29
+  },
+  {
+    "predicates": [
+      {
+        "args": {
+          "pattern": "/api/asr/**"
+        },
+        "name": "Path"
+      }
+    ],
+    "id": "beone-asr-api",
+    "filters": [
+      {
+        "args": {
+          "parts": 2
+        },
+        "name": "StripPrefix"
+      }
+    ],
+    "uri": "http://service-asr-server:80",
+    "order": 30
+  },
+  {
+    "predicates": [
+      {
+        "args": {
+          "pattern": "/api/asr-ai/**"
+        },
+        "name": "Path"
+      }
+    ],
+    "id": "beone-asr-ai-api",
+    "filters": [
+      {
+        "args": {
+          "parts": 2
+        },
+        "name": "StripPrefix"
+      }
+    ],
+    "uri": "http://service-asr-ai-api:80",
+    "order": 31
+  }
+]
