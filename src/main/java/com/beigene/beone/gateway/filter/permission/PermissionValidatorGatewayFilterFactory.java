@@ -162,10 +162,10 @@ public class PermissionValidatorGatewayFilterFactory extends AbstractValidatorGa
 
     private boolean nacosJSonConfigIgnoreURi(PermissionValidatorProperties jsonConfig,String uri) {
         List<PathPattern> ignorePatterns = new ArrayList<>();
-
+        PathPatternParser parser = new PathPatternParser();
+        parser.setCaseSensitive(false); // 设置为大小写不敏感
         // 将所有忽略的 URL 字符串解析为 PathPattern
         jsonConfig.getIgnoreUrls().forEach(ignoreUrl -> {
-            PathPatternParser parser = PathPatternParser.defaultInstance;
             PathPattern pattern = parser.parse(ignoreUrl);
             ignorePatterns.add(pattern);
         });
