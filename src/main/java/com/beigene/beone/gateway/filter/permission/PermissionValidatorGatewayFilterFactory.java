@@ -43,7 +43,7 @@ public class PermissionValidatorGatewayFilterFactory extends AbstractValidatorGa
                 return goNext(exchange, chain);
             }
             PathContainer pathContainer = PathContainer.parsePath(targetUriPath, PathContainer.Options.HTTP_PATH);
-            String requestURI;
+            /*String requestURI;
             if (pathContainer.elements().size() > 2) {
                 requestURI = pathContainer.subPath(2).value();
             } else {
@@ -51,8 +51,8 @@ public class PermissionValidatorGatewayFilterFactory extends AbstractValidatorGa
             }
             if (!requestURI.startsWith("/")) {
                 requestURI = "/" + requestURI;
-            }
-            PathContainer requestPath = PathContainer.parsePath(requestURI, PathContainer.Options.HTTP_PATH);
+            }*/
+            PathContainer requestPath = PathContainer.parsePath(targetUriPath, PathContainer.Options.HTTP_PATH);
             String applicationId = config.getApplicationId();
             User user = (User) getBeOneVariable(exchange, Constants.HEADER_USER);
             String userId = "" + user.getUserId();

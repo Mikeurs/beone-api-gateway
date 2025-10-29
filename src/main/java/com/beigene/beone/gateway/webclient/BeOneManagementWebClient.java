@@ -55,7 +55,7 @@ public class BeOneManagementWebClient {
     public Mono<ApiResult<List<ResourceResponse>>> getActionsFlat(String applicationId, String userJson) {
         return webClient.post()
                 .uri("/me/{applicationId}/actions/flat", applicationId)
-                .bodyValue(userJson)
+                .header("USER-SPEC", userJson)
                 .retrieve()
                 .onStatus(httpStatus -> httpStatus.is4xxClientError() || httpStatus.is5xxServerError(),
                         clientResponse -> Mono.error(new RuntimeException("HTTP error: " + clientResponse.statusCode())))
