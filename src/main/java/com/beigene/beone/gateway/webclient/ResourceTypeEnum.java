@@ -1,5 +1,7 @@
 package com.beigene.beone.gateway.webclient;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonValue;
 import lombok.Getter;
 
 @Getter
@@ -15,4 +17,19 @@ public enum ResourceTypeEnum {
         this.value = value;
     }
 
+    // 将数字映射到 ResourceTypeEnum
+    @JsonCreator
+    public static ResourceTypeEnum fromValue(int value) {
+        for (ResourceTypeEnum type : ResourceTypeEnum.values()) {
+            if (type.value == value) {
+                return type;
+            }
+        }
+        throw new IllegalArgumentException("Unknown value: " + value);
+    }
+
+    @JsonValue  // 这个注解指示如何将其序列化为 JSON
+    public int getValue() {
+        return value;
+    }
 }

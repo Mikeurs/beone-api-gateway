@@ -1,5 +1,5 @@
 server:
-  port: 9010
+  port: 80
 beone:
   gateway:
     authorization:
@@ -53,6 +53,6 @@ aad-authentication-properties:
 gateway:
   routes:
     config:
-      data-id: gateway-routes  #动态路由
+      data-id: gateway-routes-1  #动态路由
       group: BEONE_GROUP
       namespace: beone

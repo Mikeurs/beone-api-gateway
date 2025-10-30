@@ -1,0 +1,177 @@
+[
+  {
+    "predicates": [
+      {
+        "args": {
+          "pattern": "/api/beone-management/**"
+        },
+        "name": "Path"
+      }
+    ],
+    "id": "beone-management",
+    "filters": [
+      {
+        "args": {
+          "parts": 2
+        },
+        "name": "StripPrefix"
+      }
+    ],
+    "uri": "lb://beone-management",
+    "order": 1
+  },
+  {
+    "predicates": [
+      {
+        "args": {
+          "pattern": "/api/rbqm/**"
+        },
+        "name": "Path"
+      }
+    ],
+    "id": "beone-rbqm",
+    "filters": [
+      {
+        "args": {
+          "parts": 2
+        },
+        "name": "StripPrefix"
+      }
+    ],
+    "uri": "http://service-ram-api",
+    "order": 2
+  },
+  {
+    "predicates": [
+      {
+        "args": {
+          "pattern": "/api/pdf-service/**"
+        },
+        "name": "Path"
+      }
+    ],
+    "id": "beone-pdf",
+    "filters": [
+      {
+        "args": {
+          "parts": 2
+        },
+        "name": "StripPrefix"
+      }
+    ],
+    "uri": "http://service-beone-pdf-service",
+    "order": 3
+  },
+  {
+    "predicates": [
+      {
+        "args": {
+          "pattern": "/api/study-builder/**"
+        },
+        "name": "Path"
+      }
+    ],
+    "id": "study-builder-api",
+    "filters": [
+      {
+        "args": {
+          "parts": 2
+        },
+        "name": "StripPrefix"
+      }
+    ],
+    "uri": "http://study-builder-api:8000",
+    "order": 4
+  },
+  {
+    "predicates": [
+      {
+        "args": {
+          "pattern": "/api/feasibility/**"
+        },
+        "name": "Path"
+      }
+    ],
+    "id": "feasibility-api",
+    "filters": [
+      {
+        "args": {
+          "parts": 2
+        },
+        "name": "StripPrefix"
+      }
+    ],
+    "uri": "http://service-feasibility-api:80",
+    "order": 5
+  },
+  {
+    "predicates": [
+      {
+        "args": {
+          "pattern": "/api/bioflow/**"
+        },
+        "name": "Path"
+      }
+    ],
+    "id": "beone-bioflow-api",
+    "filters": [
+      {
+        "args": {
+          "parts": 2
+        },
+        "name": "StripPrefix"
+      }
+    ],
+    "uri": "http://service-bioflow-api:80",
+    "order": 6
+  },
+  {
+    "predicates": [
+      {
+        "args": {
+          "pattern": "/api/bionexus/**"
+        },
+        "name": "Path"
+      }
+    ],
+    "id": "beone-bionexus-server",
+    "filters": [
+      {
+        "args": {
+          "parts": 2
+        },
+        "name": "StripPrefix"
+      }
+    ],
+    "uri": "lb://beone-bionexus-server",
+    "order": 7
+  },
+  {
+    "predicates": [
+      {
+        "args": {
+          "pattern": "/api/data4action/**"
+        },
+        "name": "Path"
+      }
+    ],
+    "id": "beone-data4action-server",
+    "filters": [
+      {
+        "args": {
+          "parts": 2
+        },
+        "name": "StripPrefix"
+      },
+      {
+        "args": {
+          "ignoreUrls": "/test/**",
+          "applicationId": "data4action"
+        },
+        "name": "PermissionValidator"
+      }
+    ],
+    "uri": "lb://beone-data4action-server",
+    "order": 8
+  }
+]

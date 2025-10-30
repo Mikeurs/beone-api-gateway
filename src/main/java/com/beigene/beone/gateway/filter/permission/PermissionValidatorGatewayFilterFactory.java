@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.util.pattern.PathPattern;
 import org.springframework.web.util.pattern.PathPatternParser;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
@@ -37,12 +38,12 @@ public class PermissionValidatorGatewayFilterFactory extends AbstractValidatorGa
         return (exchange, chain) -> {
             String targetUriPath = exchange.getRequest().getURI().getPath();
             log.info("##PermissionValidatorGatewayFilterFactory## receive request, uri = {}", targetUriPath);
-            if (isIgnoreURI(targetUriPath)) {
+            if (isIgnoreURI(targetUriPath) || nacosJSonConfigIgnoreURi(config, targetUriPath)) {
                 log.info("##PermissionValidatorGatewayFilterFactory## is ignore uri, not need to check permission.");
                 return goNext(exchange, chain);
             }
             PathContainer pathContainer = PathContainer.parsePath(targetUriPath, PathContainer.Options.HTTP_PATH);
-            String requestURI;
+            /*String requestURI;
             if (pathContainer.elements().size() > 2) {
                 requestURI = pathContainer.subPath(2).value();
             } else {
@@ -50,8 +51,8 @@ public class PermissionValidatorGatewayFilterFactory extends AbstractValidatorGa
             }
             if (!requestURI.startsWith("/")) {
                 requestURI = "/" + requestURI;
-            }
-            PathContainer requestPath = PathContainer.parsePath(requestURI, PathContainer.Options.HTTP_PATH);
+            }*/
+            PathContainer requestPath = PathContainer.parsePath(targetUriPath, PathContainer.Options.HTTP_PATH);
             String applicationId = config.getApplicationId();
             User user = (User) getBeOneVariable(exchange, Constants.HEADER_USER);
             String userId = "" + user.getUserId();
@@ -159,4 +160,18 @@ public class PermissionValidatorGatewayFilterFactory extends AbstractValidatorGa
         return raw;
     }
 
+    private boolean nacosJSonConfigIgnoreURi(PermissionValidatorProperties jsonConfig,String uri) {
+        List<PathPattern> ignorePatterns = new ArrayList<>();
+        PathPatternParser parser = new PathPatternParser();
+        parser.setCaseSensitive(false); // 设置为大小写不敏感
+        // 将所有忽略的 URL 字符串解析为 PathPattern
+        jsonConfig.getIgnoreUrls().forEach(ignoreUrl -> {
+            PathPattern pattern = parser.parse(ignoreUrl);
+            ignorePatterns.add(pattern);
+        });
+
+        // 使用解析得到的 PathPattern 列表进行匹配
+        return ignorePatterns.stream()
+                .anyMatch(pattern -> pattern.matches(PathContainer.parsePath(uri, PathContainer.Options.HTTP_PATH)));
+    }
 }
