@@ -2,7 +2,6 @@ package com.beigene.beone.gateway.filter;
 
 import com.beigene.beone.framework.constant.model.ApiResult;
 import com.beigene.beone.gateway.constant.ResultCodeEnum;
-import com.beigene.beone.gateway.filter.permission.PermissionValidatorProperties;
 import com.beigene.beone.gateway.util.JsonUtil;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -19,6 +18,7 @@ import org.springframework.web.util.pattern.PathPatternParser;
 import reactor.core.publisher.Mono;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Slf4j
 public abstract class AbstractValidatorGatewayFilterFactory<T extends AbstractValidatorProperties> extends AbstractGatewayFilterFactory<T> {
@@ -30,15 +30,33 @@ public abstract class AbstractValidatorGatewayFilterFactory<T extends AbstractVa
 
     private final List<PathPattern> ignoreURIs = new ArrayList<>();
 
+    public AbstractValidatorGatewayFilterFactory(Class<T> configClass) {
+        super(configClass);
+    }
+
     public AbstractValidatorGatewayFilterFactory(Class<T> configClass, T config) {
         super(configClass);
+        setConfig(config);
+    }
+
+    public void setConfig(T config) {
         this.config = config;
-        Set<String> URIs = config.getIgnoreUrls();
-        for (String uri : URIs) {
-            PathPatternParser parser = PathPatternParser.defaultInstance;
-            PathPattern parse = parser.parse(uri);
-            ignoreURIs.add(parse);
+        ignoreURIs.clear();
+        ignoreURIs.addAll(buildIgnoreUriPatterns(config == null ? null : config.getIgnoreUrls()));
+    }
+
+    protected List<PathPattern> buildIgnoreUriPatterns(Set<String> uris) {
+        if (uris == null || uris.isEmpty()) {
+            return Collections.emptyList();
         }
+
+        PathPatternParser parser = PathPatternParser.defaultInstance;
+        return uris.stream()
+                .filter(Objects::nonNull)
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .map(parser::parse)
+                .collect(Collectors.toList());
     }
 
     protected Mono<Void> goNext(ServerWebExchange exchange, GatewayFilterChain chain) {
@@ -50,7 +68,14 @@ public abstract class AbstractValidatorGatewayFilterFactory<T extends AbstractVa
     }
 
     protected boolean isIgnoreURI(String uri) {
-        return ignoreURIs.stream().anyMatch(s -> s.matches(PathContainer.parsePath(uri, PathContainer.Options.HTTP_PATH)));
+        return isIgnoreURI(uri, ignoreURIs);
+    }
+
+    protected boolean isIgnoreURI(String uri, List<PathPattern> patterns) {
+        if (uri == null || patterns == null || patterns.isEmpty()) {
+            return false;
+        }
+        return patterns.stream().anyMatch(s -> s.matches(PathContainer.parsePath(uri, PathContainer.Options.HTTP_PATH)));
     }
 
     protected Mono<Void> responseInvalidRequest(ServerWebExchange exchange, ResultCodeEnum resultCode) {
