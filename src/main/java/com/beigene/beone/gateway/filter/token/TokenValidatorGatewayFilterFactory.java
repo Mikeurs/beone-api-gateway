@@ -25,6 +25,7 @@ import org.springframework.cloud.gateway.filter.GatewayFilter;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.stereotype.Component;
+import org.springframework.web.util.pattern.PathPattern;
 
 import java.text.ParseException;
 import java.util.*;
@@ -32,7 +33,7 @@ import java.text.Normalizer;
 
 @Slf4j
 @Component
-public class TokenValidatorGatewayFilterFactory extends AbstractValidatorGatewayFilterFactory<AadAuthenticationProperties> {
+public class TokenValidatorGatewayFilterFactory extends AbstractValidatorGatewayFilterFactory<TokenValidatorConfig> {
 
     @Autowired
     private UserPrincipalManager principalManager;
@@ -43,19 +44,31 @@ public class TokenValidatorGatewayFilterFactory extends AbstractValidatorGateway
     @Autowired
     private UserSpecService userSpecService;
 
+    private final AadAuthenticationProperties globalConfig;
+
     private final BeOneManagementWebClient beOneManagementWebClient;
 
-    public TokenValidatorGatewayFilterFactory(AadAuthenticationProperties config, BeOneManagementWebClient beOneManagementWebClient) {
-        super(AadAuthenticationProperties.class, config);
+    public TokenValidatorGatewayFilterFactory(AadAuthenticationProperties globalConfig, BeOneManagementWebClient beOneManagementWebClient) {
+        super(TokenValidatorConfig.class);
+        this.globalConfig = globalConfig;
+
         this.beOneManagementWebClient = beOneManagementWebClient;
     }
 
     @Override
-    public GatewayFilter apply(AadAuthenticationProperties config) {
+    public GatewayFilter apply(TokenValidatorConfig routeConfig) {
+        TokenValidatorConfig mergedConfig = buildMergedConfig(routeConfig);
+        final boolean enabled = !Boolean.FALSE.equals(mergedConfig.getEnabled());
+        final List<PathPattern> ignoreUriPatterns = Collections.unmodifiableList(buildIgnoreUriPatterns(mergedConfig.getIgnoreUrls()));
+
         return (exchange, chain) -> {
             String targetUriPath = exchange.getRequest().getURI().getPath();
             log.info("##TokenValidatorGatewayFilterFactory## receive request, uri = {}", targetUriPath);
-            if (isIgnoreURI(targetUriPath)) {
+            if (!enabled) {
+                log.info("##TokenValidatorGatewayFilterFactory## enable is false, not need to check token.");
+                return goNext(exchange, chain);
+            }
+            if (isIgnoreURI(targetUriPath, ignoreUriPatterns)) {
                 log.info("##TokenValidatorGatewayFilterFactory## is ignore uri, not need to check token.");
                 return goNext(exchange, chain);
             }
@@ -153,6 +166,34 @@ public class TokenValidatorGatewayFilterFactory extends AbstractValidatorGateway
                 return responseInvalidRequest(exchange, ResultCodeEnum.UNAUTHORIZED);
             }
         };
+    }
+
+    TokenValidatorConfig buildMergedConfig(TokenValidatorConfig routeConfig) {
+        TokenValidatorConfig mergedConfig = new TokenValidatorConfig();
+        mergedConfig.setEnabled(Boolean.TRUE);
+
+        Set<String> effectiveIgnoreUrls = new LinkedHashSet<>();
+        if (globalConfig != null && globalConfig.getIgnoreUrls() != null) {
+            effectiveIgnoreUrls.addAll(globalConfig.getIgnoreUrls());
+        }
+
+        if (routeConfig != null) {
+            if (routeConfig.getEnabled() != null) {
+                mergedConfig.setEnabled(routeConfig.getEnabled());
+            }
+            if (routeConfig.getIgnoreUrls() != null && !routeConfig.getIgnoreUrls().isEmpty()) {
+                effectiveIgnoreUrls = new LinkedHashSet<>(routeConfig.getIgnoreUrls());
+            }
+        }
+
+        mergedConfig.setIgnoreUrls(effectiveIgnoreUrls);
+        return mergedConfig;
+    }
+
+    boolean isIgnoredByRouteConfig(String uri, TokenValidatorConfig routeConfig) {
+        TokenValidatorConfig mergedConfig = buildMergedConfig(routeConfig);
+        List<PathPattern> patterns = buildIgnoreUriPatterns(mergedConfig.getIgnoreUrls());
+        return isIgnoreURI(uri, patterns);
     }
 
     /**
