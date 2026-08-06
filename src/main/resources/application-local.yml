@@ -25,6 +25,7 @@ spring:
         server-addr: 10.8.35.161:10081
         namespace: beone
         group: BEONE_GROUP
+        ip: 127.0.0.1
     gateway:
       discovery:
         locator:

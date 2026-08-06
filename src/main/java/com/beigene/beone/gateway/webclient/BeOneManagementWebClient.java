@@ -1,4 +1,5 @@
 package com.beigene.beone.gateway.webclient;
+
 import com.beigene.beone.framework.constant.model.ApiResult;
 import com.beigene.beone.framework.constant.model.Constants;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -31,8 +32,9 @@ public class BeOneManagementWebClient {
     private ObjectMapper objectMapper;
 
     @Autowired
-    public BeOneManagementWebClient(WebClient webClient) {
-        this.webClient = webClient;
+    public BeOneManagementWebClient(WebClientFactory webClientFactory) {
+        // 使用工厂创建指向"beone-management"服务的WebClient
+        this.webClient = webClientFactory.createWebClient("beone-management");
     }
 
     public Mono<ApiResult<List<ResourceResponse>>> getPermissions(String applicationId, String userJson) {
